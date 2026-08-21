@@ -1,0 +1,218 @@
+import { useRef, useState } from 'react'
+import { useData } from '../context/DataContext'
+import {
+  escapeHtml, formatFecha, monthKey, monthLabel, prevMonthKey, today
+} from '../lib/util'
+import { formatNum, num } from '../lib/util'
+import { statsMes, volumenPartesMes, statsEntrenamientoEjercicio } from '../lib/store'
+import Heptagon from '../components/charts/Heptagon'
+import EntrenamientoDetail from '../components/EntrenamientoDetail'
+
+export default function Calendario() {
+  const { data } = useData()
+  const [cursor, setCursor] = useState(() => new Date())
+  const [diaDetalle, setDiaDetalle] = useState(null)
+  const [detalleEnt, setDetalleEnt] = useState(null)
+  const detalleRef = useRef(null)
+
+  const mk = monthKey(cursor)
+
+  function mover(dir) {
+    setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1))
+    setDiaDetalle(null)
+  }
+
+  function irHoy() {
+    const now = new Date()
+    setCursor(new Date(now.getFullYear(), now.getMonth(), 1))
+    setDiaDetalle(today())
+    setTimeout(() => detalleRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 0)
+  }
+
+  function mostrarDia(fecha) {
+    setDiaDetalle(fecha)
+    setTimeout(() => detalleRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 0)
+  }
+
+  return (
+    <>
+      <div className="cal-head">
+        <h2>📅 {monthLabel(mk)}</h2>
+        <div className="cal-nav">
+          <button className="btn btn-ghost btn-sm" onClick={() => mover(-1)}>◀ Anterior</button>
+          <button className="btn btn-ghost btn-sm" onClick={irHoy}>Hoy</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => mover(1)}>Siguiente ▶</button>
+        </div>
+      </div>
+
+      <div className="card" style={{ padding: 14 }}>
+        <Grid mk={mk} onDay={mostrarDia} />
+      </div>
+
+      <div className="grid-2">
+        <div className="card">
+          <h3>⚖️ Comparativa con mes anterior</h3>
+          <Comparativa mk={mk} />
+        </div>
+        <div className="card">
+          <h3>🏆 Estrellas conseguidas este mes</h3>
+          <EstrellasMes mk={mk} />
+        </div>
+      </div>
+
+      <div className="card">
+        <h3>💪 Volumen por parte corporal — {monthLabel(mk)}</h3>
+        <Partes mk={mk} />
+      </div>
+
+      <div className="card" ref={detalleRef}>
+        {diaDetalle ? <DetalleDia fecha={diaDetalle} onVer={setDetalleEnt} /> : null}
+      </div>
+
+      <EntrenamientoDetail ent={detalleEnt} onClose={() => setDetalleEnt(null)} />
+    </>
+  )
+}
+
+function Grid({ mk, onDay }) {
+  const { data } = useData()
+  const [y, m] = mk.split("-").map(Number)
+  const primerDia = new Date(y, m - 1, 1)
+  const offset = (primerDia.getDay() + 6) % 7
+  const diasMes = new Date(y, m, 0).getDate()
+  const hoy = today()
+
+  const porDia = {}
+  for (const ent of data.entrenamientos) {
+    if (ent.fecha.startsWith(mk)) porDia[ent.fecha] = (porDia[ent.fecha] || 0) + 1
+  }
+
+  const celdas = []
+  ;["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].forEach(d => {
+    celdas.push(<div key={"dow" + d} className="cal-dow">{d}</div>)
+  })
+  for (let i = 0; i < offset; i++) celdas.push(<div key={"e" + i} className="cal-day empty" />)
+
+  for (let d = 1; d <= diasMes; d++) {
+    const fecha = `${mk}-${String(d).padStart(2, "0")}`
+    const esHoy = fecha === hoy
+    const count = porDia[fecha] || 0
+    celdas.push(
+      <div
+        key={fecha}
+        className={"cal-day" + (esHoy ? " today" : "") + (count ? " workout" : "")}
+        onClick={() => count && onDay(fecha)}
+      >
+        <span>{d}</span>
+        {count ? <><span className="cal-dot" /><span className="cal-count">{count}</span></> : null}
+      </div>
+    )
+  }
+
+  return <div className="cal-grid">{celdas}</div>
+}
+
+function Comparativa({ mk }) {
+  const { data } = useData()
+  const prev = prevMonthKey(mk)
+  const act = statsMes(data.entrenamientos, mk)
+  const ant = statsMes(data.entrenamientos, prev)
+
+  const filas = [
+    { label: "Sesiones", valor: act.sesiones, anterior: ant.sesiones, fmt: v => v },
+    { label: "Volumen total", valor: act.volumen, anterior: ant.volumen, fmt: v => formatNum(v) },
+    { label: "Repeticiones totales", valor: act.reps, anterior: ant.reps, fmt: v => formatNum(v) },
+    { label: "Series totales", valor: act.series, anterior: ant.series, fmt: v => formatNum(v) },
+    { label: "Ejercicios distintos", valor: act.ejercicios, anterior: ant.ejercicios, fmt: v => v }
+  ]
+
+  if (!act.sesiones && !ant.sesiones) {
+    return <div className="empty">Sin entrenamientos este mes ni el anterior.</div>
+  }
+
+  return (
+    <div className="comp-grid">
+      {filas.map(f => {
+        const delta = f.valor - f.anterior
+        const pct = f.anterior ? Math.round((delta / f.anterior) * 100) : (f.valor ? 100 : 0)
+        const cls = delta > 0 ? "up" : delta < 0 ? "down" : "neutral"
+        const arrow = delta > 0 ? "▲" : delta < 0 ? "▼" : "•"
+        return (
+          <div key={f.label} className="comp-card">
+            <div className="label">{f.label}</div>
+            <div className="value">{f.fmt(f.valor)}</div>
+            <div className={"delta " + cls}>{arrow} {pct}% <span className="muted" style={{ fontWeight: 400 }}>vs {monthLabel(prev)}</span></div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function EstrellasMes({ mk }) {
+  const { data } = useData()
+  const todas = []
+  data.entrenamientos
+    .filter(e => e.fecha.startsWith(mk))
+    .forEach(ent => (ent.estrellas || []).forEach(s => todas.push({ ...s, fecha: ent.fecha })))
+
+  if (!todas.length) {
+    return <div className="empty"><span className="big">⭐</span>Ningún récord este mes. ¡A por más!</div>
+  }
+  return (
+    <div className="record-list">
+      {todas.map((s, i) => (
+        <div key={i} className="record-row">
+          <span className="record-name"><span className="star">⭐</span> {s.nombre}</span>
+          <span className="badge badge-star">{s.tipo}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Partes({ mk }) {
+  const { data } = useData()
+  const total = volumenPartesMes(data.entrenamientos, mk)
+  const prev = volumenPartesMes(data.entrenamientos, prevMonthKey(mk))
+  const conDatos = Object.values(total).some(v => v > 0)
+
+  if (!conDatos) {
+    return <div className="empty"><span className="big">💪</span>Sin volumen registrado este mes.</div>
+  }
+  return <Heptagon total={total} prev={prev} />
+}
+
+function DetalleDia({ fecha, onVer }) {
+  const { data } = useData()
+  const entrenamientos = data.entrenamientos.filter(e => e.fecha === fecha)
+
+  if (!entrenamientos.length) {
+    return (
+      <>
+        <h3>{formatFecha(fecha)}</h3>
+        <div className="empty">Sin entrenamientos este día.</div>
+      </>
+    )
+  }
+  return (
+    <>
+      <h3>{formatFecha(fecha)} — {entrenamientos.length} sesión(es)</h3>
+      {entrenamientos.map((ent, i) => {
+        const seriesTot = ent.ejercicios.reduce((a, ex) => a + ex.series.length, 0)
+        return (
+          <div key={ent.id} className="history-item" onClick={() => onVer(ent)}>
+            <div>
+              <div className="date">{escapeHtml(ent.nombre) || `Sesión ${i + 1}`}</div>
+              <div className="sub">
+                {ent.ejercicios.length} ejercicios • {seriesTot} series
+                {ent.estrellas?.length ? <> • <span className="star">{ent.estrellas.length} ⭐</span></> : ""}
+              </div>
+            </div>
+            <span className="muted">Ver →</span>
+          </div>
+        )
+      })}
+    </>
+  )
+}

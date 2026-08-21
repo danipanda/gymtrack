@@ -1,0 +1,7 @@
+title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe
+"Prueba Hevy","01 jul 2026, 18:00","01 jul 2026, 19:00",,"Press de Banca (Barra)",,,1,normal,60,8,,,8
+"Prueba Hevy","01 jul 2026, 18:00","01 jul 2026, 19:00",,"Press de Banca (Barra)",,,2,normal,60,8,,,9
+"Prueba Hevy","01 jul 2026, 18:00","01 jul 2026, 19:00",,"Sentadilla (Barra)",,,1,normal,80,10,,,8
+"Prueba Hevy","01 jul 2026, 18:00","01 jul 2026, 19:00",,"Rueda Abdominal",,,1,normal,,,,,
+"Prueba Hevy","02 jul 2026, 07:30","02 jul 2026, 08:00",,"Curl Martillo (Mancuerna)",,,1,normal,8,12,,,
+"Prueba Hevy","02 jul 2026, 07:30","02 jul 2026, 08:00",,"Boxeo",,,1,normal,,,,2460,

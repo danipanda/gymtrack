@@ -1,0 +1,26 @@
+{
+  "name": "gymtrack",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "echo \"Sin linter configurado (oxlint requiere Node 20.19+).\"",
+    "preview": "vite preview",
+    "smoke": "node scripts/smoke.mjs",
+    "novice": "node scripts/novice.mjs"
+  },
+  "dependencies": {
+    "firebase": "^12.17.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^4.3.4",
+    "puppeteer-core": "^24.43.1",
+    "vite": "^5.4.11"
+  }
+}

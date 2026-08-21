@@ -1,0 +1,325 @@
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useAuth } from './AuthContext'
+import { useToast } from './ToastContext'
+import { esCardio, num } from '../lib/util'
+import { defaultData, esRespaldo, normalizar, uid } from '../lib/model'
+import { computeRecords } from '../lib/store'
+import { norm } from '../lib/hevy'
+import {
+  loadAll, saveConfig, saveEntrenamiento, saveEntrenamientos, deleteEntrenamiento, writeBackup, clearAll
+} from '../lib/db'
+
+const DataContext = createContext(null)
+
+const LEGACY_KEY = "gymtrack_data_v1"
+
+function cacheKey(uid) { return `gymtrack_cache_v1_${uid}` }
+
+function readCache(uid) {
+  try {
+    const raw = localStorage.getItem(cacheKey(uid))
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (parsed && Array.isArray(parsed.ejercicios)) return parsed
+    return null
+  } catch { return null }
+}
+
+function writeCache(uid, data) {
+  try {
+    localStorage.setItem(cacheKey(uid), JSON.stringify({
+      ejercicios: data.ejercicios, rutinas: data.rutinas, entrenamientos: data.entrenamientos
+    }))
+  } catch { /* cuota llena: ignorar */ }
+}
+
+function readLegacy() {
+  try {
+    const raw = localStorage.getItem(LEGACY_KEY)
+    if (!raw) return null
+    const obj = JSON.parse(raw)
+    if (esRespaldo(obj)) return normalizar(obj)
+    return null
+  } catch { return null }
+}
+
+export function DataProvider({ children }) {
+  const { user } = useAuth()
+  const toast = useToast()
+  const [data, setData] = useState(null)      // { ejercicios, rutinas, entrenamientos }
+  const [status, setStatus] = useState("idle") // idle | loading | ready | error
+  const [offerImport, setOfferImport] = useState(false)
+  const dataRef = useRef(data)
+
+  useEffect(() => { dataRef.current = data }, [data])
+
+  /* ---------- Carga al iniciar sesión ---------- */
+  useEffect(() => {
+    if (!user) {
+      setData(null)
+      setStatus("idle")
+      setOfferImport(false)
+      return
+    }
+    let cancel = false
+    setStatus("loading")
+    setOfferImport(false)
+
+    ;(async () => {
+      try {
+        const loaded = await loadAll(user.uid)
+        if (cancel) return
+        if (loaded) {
+          commit(loaded)
+          setStatus("ready")
+          return
+        }
+        const cached = readCache(user.uid)
+        if (cached) {
+          commit(cached)
+          setStatus("ready")
+          return
+        }
+        const legacy = readLegacy()
+        if (legacy) {
+          setData(null)
+          setOfferImport(true)
+          setStatus("ready")
+          return
+        }
+        commit(defaultData())
+        setStatus("ready")
+      } catch (e) {
+        if (cancel) return
+        const cached = readCache(user.uid)
+        if (cached) {
+          commit(cached)
+          setStatus("ready")
+          toast("Sin conexión: mostrando datos locales.", false)
+        } else {
+          setStatus("error")
+        }
+      }
+    })()
+
+    return () => { cancel = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user])
+
+  /* ---------- Helpers ---------- */
+  function commit(next) {
+    setData(next)
+    if (user) writeCache(user.uid, next)
+  }
+
+  async function syncConfig(next) {
+    if (!user) return
+    try {
+      await saveConfig(user.uid, { ejercicios: next.ejercicios, rutinas: next.rutinas })
+    } catch {
+      toast("No se pudo sincronizar con la nube.")
+    }
+  }
+
+  async function syncEntrenamiento(next, ent) {
+    if (!user) return
+    try {
+      await saveEntrenamiento(user.uid, ent)
+    } catch {
+      toast("No se pudo sincronizar con la nube.")
+    }
+  }
+
+  /* ---------- Acciones ---------- */
+  const actions = {
+    async addEjercicio(nombre, grupo, tipo, tiempoDefecto) {
+      const ej = { id: uid(), nombre: nombre.trim(), grupo: grupo || "", tipo: tipo || "fuerza" }
+      if (esCardio(ej.tipo) && tiempoDefecto) ej.tiempoDefecto = num(tiempoDefecto)
+      const next = { ...dataRef.current, ejercicios: [...dataRef.current.ejercicios, ej] }
+      commit(next)
+      await syncConfig(next)
+      return ej
+    },
+
+    async deleteEjercicio(id) {
+      const next = { ...dataRef.current, ejercicios: dataRef.current.ejercicios.filter(e => e.id !== id) }
+      commit(next)
+      await syncConfig(next)
+    },
+
+    /* Actualiza campos de un ejercicio del catálogo */
+    async updateEjercicio(id, campos) {
+      const next = {
+        ...dataRef.current,
+        ejercicios: dataRef.current.ejercicios.map(e => e.id === id ? { ...e, ...campos } : e)
+      }
+      commit(next)
+      await syncConfig(next)
+    },
+
+    /* Fusiona varios ejercicios en uno: reescribe sus referencias en
+       entrenamientos y rutinas, y los elimina del catálogo. */
+    async mergeEjercicios(keepId, removeIds) {
+      const set = new Set(removeIds)
+      const keeper = dataRef.current.ejercicios.find(e => e.id === keepId)
+      if (!keeper) return
+
+      const entrenamientos = dataRef.current.entrenamientos.map(ent => {
+        const ejercicios = ent.ejercicios.map(ex => {
+          if (!set.has(ex.ejercicioId)) return ex
+          return { ...ex, ejercicioId: keepId, nombre: keeper.nombre, grupo: keeper.grupo || "", tipo: keeper.tipo || "fuerza" }
+        })
+        const estrellas = (ent.estrellas || []).map(s =>
+          set.has(s.ejercicioId) ? { ...s, ejercicioId: keepId, nombre: keeper.nombre } : s
+        )
+        return { ...ent, ejercicios, estrellas }
+      })
+      const rutinas = dataRef.current.rutinas.map(r => ({
+        ...r,
+        items: r.items.map(it => set.has(it.ejercicioId) ? { ...it, ejercicioId: keepId } : it)
+      }))
+      const ejercicios = dataRef.current.ejercicios.filter(e => !set.has(e.id))
+      const next = { ...dataRef.current, ejercicios, rutinas, entrenamientos }
+      commit(next)
+      await syncConfig(next)
+      if (!user) return
+      try {
+        await saveEntrenamientos(user.uid, entrenamientos)
+      } catch {
+        toast("No se pudo sincronizar con la nube.")
+      }
+    },
+
+    async saveRutina(rutina) {
+      const rutinas = [...dataRef.current.rutinas.filter(r => r.id !== rutina.id), rutina]
+      const next = { ...dataRef.current, rutinas }
+      commit(next)
+      await syncConfig(next)
+    },
+
+    async deleteRutina(id) {
+      const next = { ...dataRef.current, rutinas: dataRef.current.rutinas.filter(r => r.id !== id) }
+      commit(next)
+      await syncConfig(next)
+    },
+
+    async saveEntrenamiento(ent) {
+      const entrenamientos = [...dataRef.current.entrenamientos.filter(e => e.id !== ent.id), ent]
+      const next = { ...dataRef.current, entrenamientos }
+      commit(next)
+      await syncEntrenamiento(next, ent)
+    },
+
+    async deleteEntrenamiento(id) {
+      const next = { ...dataRef.current, entrenamientos: dataRef.current.entrenamientos.filter(e => e.id !== id) }
+      commit(next)
+      if (!user) return
+      try {
+        await deleteEntrenamiento(user.uid, id)
+      } catch {
+        toast("No se pudo sincronizar con la nube.")
+      }
+    },
+
+    async deleteEntrenamientos(ids) {
+      const set = new Set(ids)
+      const next = { ...dataRef.current, entrenamientos: dataRef.current.entrenamientos.filter(e => !set.has(e.id)) }
+      commit(next)
+      if (!user) return
+      for (const id of ids) {
+        try {
+          await deleteEntrenamiento(user.uid, id)
+        } catch { /* continúa con el resto */ }
+      }
+    },
+
+    /* Importa un respaldo (JSON o datos antiguos de localStorage) sustituyendo todo */
+    async importBackup(obj) {
+      if (!esRespaldo(obj)) return false
+      try {
+        const norm = normalizar(obj)
+        await writeBackup(user.uid, norm)
+        commit(norm)
+        setOfferImport(false)
+        return true
+      } catch {
+        toast("No se pudo importar el respaldo.")
+        return false
+      }
+    },
+
+    /* Importa entrenamientos de Hevy: crea los ejercicios nuevos,
+       evita duplicar sesiones ya existentes (misma fecha + nombre + origen hevy)
+       y guarda todo. Recibe el resultado de parseHevy(). */
+    async importarHevy({ entrenamientos, ejerciciosNuevos }) {
+      if (!Array.isArray(entrenamientos) || !entrenamientos.length) return false
+      const actual = dataRef.current
+
+      // Nombre canónico -> ejercicio nuevo (dedupe por nombre normalizado)
+      const nombres = new Set(actual.ejercicios.map(e => norm(e.nombre)))
+      const nuevos = new Map() // clave normalizada -> id real
+      const ejercicios = [...actual.ejercicios]
+      for (const n of ejerciciosNuevos) {
+        if (nombres.has(norm(n.nombre))) continue
+        const ej = { id: uid(), nombre: n.nombre.trim(), grupo: n.grupo || "", tipo: n.tipo || "fuerza" }
+        ejercicios.push(ej)
+        nuevos.set(n.clave, ej.id)
+        nombres.add(norm(n.nombre))
+      }
+
+      // Reasignar ids provisionales "nuevo:clave" a los ids reales
+      const yaExistentes = new Set(
+        actual.entrenamientos
+          .filter(e => e.origen === "hevy")
+          .map(e => `${e.fecha}|${e.nombre}`)
+      )
+      const entrenamientosFinales = []
+      for (const ent of entrenamientos) {
+        if (yaExistentes.has(`${ent.fecha}|${ent.nombre}`)) continue
+        yaExistentes.add(`${ent.fecha}|${ent.nombre}`)
+        const ejerciciosF = ent.ejercicios.map(ex => {
+          if (ex.ejercicioId.startsWith("nuevo:")) {
+            const id = nuevos.get(ex.ejercicioId.slice(6))
+            if (id) return { ...ex, ejercicioId: id }
+          }
+          return ex
+        })
+        entrenamientosFinales.push({ ...ent, ejercicios: ejerciciosF })
+      }
+
+      const next = { ...actual, ejercicios, entrenamientos: [...actual.entrenamientos, ...entrenamientosFinales] }
+      commit(next)
+      await syncConfig(next)
+      if (user) {
+        try {
+          await saveEntrenamientos(user.uid, entrenamientosFinales)
+        } catch {
+          toast("No se pudo sincronizar con la nube.")
+        }
+      }
+      return true
+    },
+
+    /* Empieza de cero (borra todo lo que haya en la nube para este usuario) */
+    async startFresh() {
+      try {
+        await clearAll(user.uid)
+      } catch { /* sin red: se borra igualmente en local */ }
+      commit(defaultData())
+      setOfferImport(false)
+      localStorage.removeItem(LEGACY_KEY)
+    }
+  }
+
+  const records = useMemo(
+    () => (data ? computeRecords(data.entrenamientos) : {}),
+    [data]
+  )
+
+  const value = { data, status, offerImport, records, ...actions }
+  return <DataContext.Provider value={value}>{children}</DataContext.Provider>
+}
+
+export function useData() {
+  return useContext(DataContext)
+}
