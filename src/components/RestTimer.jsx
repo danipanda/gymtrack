@@ -19,6 +19,7 @@ function playBeep() {
 
 export default function RestTimer({ duration, onConfirm, onDismiss }) {
   const [remaining, setRemaining] = useState(duration)
+  const [started, setStarted] = useState(false)
   const [elapsed, setElapsed] = useState(false)
   const intervalRef = useRef(null)
   const startRef = useRef(Date.now())
@@ -27,10 +28,11 @@ export default function RestTimer({ duration, onConfirm, onDismiss }) {
     startRef.current = Date.now()
     setRemaining(duration)
     setElapsed(false)
+    setStarted(false)
   }, [duration])
 
   useEffect(() => {
-    if (elapsed) return
+    if (!started || elapsed) return
     intervalRef.current = setInterval(() => {
       const sec = Math.floor((Date.now() - startRef.current) / 1000)
       const left = Math.max(0, duration - sec)
@@ -42,11 +44,21 @@ export default function RestTimer({ duration, onConfirm, onDismiss }) {
       }
     }, 250)
     return () => clearInterval(intervalRef.current)
-  }, [duration, elapsed])
+  }, [duration, started, elapsed])
 
   function adjust(delta) {
-    const newDur = Math.max(15, duration + delta)
-    onConfirm(newDur)
+    onConfirm(Math.max(15, duration + delta))
+  }
+
+  function toggleStart() {
+    if (elapsed) {
+      onDismiss()
+      return
+    }
+    if (!started) {
+      startRef.current = Date.now()
+      setStarted(true)
+    }
   }
 
   const mins = Math.floor(remaining / 60)
@@ -56,20 +68,22 @@ export default function RestTimer({ duration, onConfirm, onDismiss }) {
   return (
     <Modal open onClose={onDismiss}>
       <div className="timer-modal">
-        <h3>{elapsed ? "¡Tiempo!" : "⏳ Descanso"}</h3>
-        <div className="timer-modal__clock">
-          {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
+        <h3>{elapsed ? "¡Tiempo!" : "Descanso"}</h3>
+        <div className="timer-row">
+          <div className="timer-clock">
+            {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
+          </div>
+          <div className="timer-adj">
+            <button className="btn btn-ghost btn-sm" onClick={() => adjust(-15)}>-15</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => adjust(15)}>+15</button>
+          </div>
         </div>
-        <div className="timer-modal__bar-bg">
-          <div className={"timer-modal__bar" + (elapsed ? " done" : "")} style={{ width: pct + "%" }} />
-        </div>
-        <div className="timer-modal__controls">
-          <button className="btn btn-ghost" onClick={() => adjust(-15)}>-15s</button>
-          <button className="btn btn-ghost" onClick={() => adjust(15)}>+15s</button>
+        <div className="timer-bar-bg">
+          <div className={"timer-bar" + (elapsed ? " done" : "")} style={{ width: pct + "%" }} />
         </div>
         <div className="modal-actions">
-          <button className="btn btn-primary" onClick={onDismiss}>
-            {elapsed ? "Continuar" : "Iniciar"}
+          <button className="btn btn-primary" onClick={toggleStart}>
+            {elapsed ? "Continuar" : started ? "Pausar" : "Iniciar"}
           </button>
         </div>
       </div>

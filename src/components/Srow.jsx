@@ -20,7 +20,8 @@ export default function Srow({
   const defReps = (ser.reps === "" || ser.reps == null) && prevRepsRaw > 0 ? prevRepsRaw : ""
   const displayPeso = (ser.peso === "" || ser.peso == null) ? defPeso : ser.peso
   const displayReps = (ser.reps === "" || ser.reps == null) ? defReps : ser.reps
-  const done = num(ser.rpe) >= 5
+  const rpeVal = num(ser.rpe)
+  const done = rpeVal >= 5
   const prevText = prevPesoRaw > 0 ? num(prevPesoRaw).toLocaleString("es-ES", { maximumFractionDigits: 1 }) : ""
 
   function isDesktop() {
@@ -29,7 +30,8 @@ export default function Srow({
 
   function onFocus(campo) {
     const def = campo === "peso" ? defPeso : defReps
-    if (def !== "" && String(displayPeso) === String(def)) {
+    const disp = campo === "peso" ? displayPeso : displayReps
+    if (def !== "" && String(disp) === String(def)) {
       onInput(itemId, idx, campo, "")
     }
   }
@@ -86,14 +88,17 @@ export default function Srow({
     drag.current.current = target
   }
 
+  function selectRpe(v) {
+    setShowRpe(false)
+    onRpe(itemId, idx, String(v))
+  }
+
   return (
     <>
       <div className={"srow" + (done ? " done" : "")} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-        <div className="srow-reveal srow-rpe">
-          <button type="button" className="rpe-swipe-btn" onClick={() => setShowRpe(true)}>
-            {done ? `${num(ser.rpe)}` : "RPE"}
-          </button>
-        </div>
+        {!done && <div className="srow-reveal srow-rpe">
+          <button type="button" className="rpe-swipe-btn" onClick={() => setShowRpe(true)}>RPE</button>
+        </div>}
         <div className="srow-reveal srow-del">
           <button type="button" className="srow-del-btn" onClick={() => onRemove(itemId, idx)}>🗑</button>
         </div>
@@ -117,23 +122,25 @@ export default function Srow({
             />
             <span className="srow-unit">reps</span>
           </label>
-          <span className="srow-done">{done ? "✓" + num(ser.rpe) : ""}</span>
+          {done && <span className="srow-rpe-badge">{rpeVal}</span>}
           <span className="srow-desktop">
-            <button
-              type="button"
-              className={"rpe-desktop-btn" + (done ? " done" : "")}
-              onClick={() => setShowRpe(true)}
-            >
-              {done ? `RPE ${num(ser.rpe)}` : "RPE"}
-            </button>
+            {!done && (
+              <button
+                type="button"
+                className="rpe-desktop-btn"
+                onClick={() => setShowRpe(true)}
+              >
+                RPE
+              </button>
+            )}
             <button type="button" className="btn btn-danger btn-sm" onClick={() => onRemove(itemId, idx)}>✕</button>
           </span>
         </div>
       </div>
       <RpeModal
         open={showRpe}
-        value={ser.rpe ? num(ser.rpe) : null}
-        onSelect={(v) => onRpe(itemId, idx, String(v))}
+        value={rpeVal || null}
+        onSelect={selectRpe}
         onClose={() => setShowRpe(false)}
       />
     </>

@@ -818,44 +818,64 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
   white-space: nowrap;
 }
 .rpe-desktop-btn:hover { border-color: var(--accent); color: var(--text); }
-.rpe-desktop-btn.done { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* RPE badge when done */
+.srow-rpe-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--accent-2);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  margin-left: auto;
+}
 
 /* ---------- Timer Modal ---------- */
 .timer-modal { text-align: center; }
 .timer-modal h3 { text-align: center; margin-bottom: 14px; }
-.timer-modal__clock {
-  font-size: 52px;
+.timer-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 16px 0;
+}
+.timer-clock {
+  font-size: 48px;
   font-weight: 800;
   letter-spacing: 3px;
   color: var(--text);
-  margin: 16px 0;
   font-variant-numeric: tabular-nums;
 }
-.timer-modal__bar-bg {
+.timer-adj {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.timer-adj .btn {
+  min-width: 54px;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 10px;
+}
+.timer-bar-bg {
   height: 8px;
   border-radius: 4px;
   background: var(--bg-soft);
   overflow: hidden;
   margin-bottom: 18px;
 }
-.timer-modal__bar {
+.timer-bar {
   height: 100%;
   border-radius: 4px;
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
   transition: width 0.25s linear;
 }
-.timer-modal__bar.done { background: var(--accent-2); }
-.timer-modal__controls {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  margin-bottom: 8px;
-}
-.timer-modal__controls .btn {
-  min-width: 80px;
-  font-size: 15px;
-  font-weight: 700;
-}
+.timer-bar.done { background: var(--accent-2); }
 
 /* Botón config descanso */
 .rest-config-btn {
