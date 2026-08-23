@@ -125,25 +125,52 @@ export async function deleteEntrenamiento(uid, id) {
   await deleteDoc(entrenamientoDoc(uid, id))
 }
 
+/* Elimina varios entrenamientos a la vez usando batch */
+export async function deleteEntrenamientosBatch(uid, ids) {
+  if (!isFirebaseConfigured) {
+    for (const id of ids) await localDeleteEntrenamiento(id)
+    return
+  }
+  const BATCH_LIMIT = 450
+  for (let i = 0; i < ids.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(db)
+    for (const id of ids.slice(i, i + BATCH_LIMIT)) {
+      batch.delete(entrenamientoDoc(uid, id))
+    }
+    await batch.commit()
+  }
+}
+
 /* Sustituye todos los datos del usuario por un respaldo (importación) */
 export async function writeBackup(uid, data) {
   if (!isFirebaseConfigured) return localWriteBackup(data)
 
-  const batch = writeBatch(db)
-  batch.set(configDoc(uid), {
+  const BATCH_LIMIT = 450
+
+  const configBatch = writeBatch(db)
+  configBatch.set(configDoc(uid), {
     ejercicios: data.ejercicios || [],
     rutinas: data.rutinas || [],
     updatedAt: new Date().toISOString()
   })
+  await configBatch.commit()
 
   const existing = await getDocs(entrenamientosCol(uid))
-  for (const snap of existing.docs) batch.delete(snap.ref)
-
-  for (const ent of data.entrenamientos || []) {
-    batch.set(entrenamientoDoc(uid, ent.id), ent)
+  const deletes = existing.docs.map(d => d.delete ? d.delete() : deleteDoc(d.ref))
+  const deleteChunks = []
+  for (let i = 0; i < deletes.length; i += BATCH_LIMIT) {
+    deleteChunks.push(Promise.all(deletes.slice(i, i + BATCH_LIMIT)))
   }
+  await Promise.all(deleteChunks)
 
-  await batch.commit()
+  const ents = data.entrenamientos || []
+  for (let i = 0; i < ents.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(db)
+    for (const ent of ents.slice(i, i + BATCH_LIMIT)) {
+      batch.set(entrenamientoDoc(uid, ent.id), ent)
+    }
+    await batch.commit()
+  }
 }
 
 /* Borra todos los datos del usuario (empezar de cero) */

@@ -97,12 +97,13 @@ export default function Historial() {
 
   async function confirmarImportHevy() {
     if (!hevyResult) return
+    const count = hevyResult.entrenamientos.length
     const ok = await importarHevy(hevyResult)
     if (ok) {
       setShowHevy(false)
       setHevyResult(null)
       setHevyResumen(null)
-      toast(`Importados ${hevyResult.entrenamientos.length} entrenamientos de Hevy ✓`)
+      toast(`Importados ${count} entrenamientos de Hevy ✓`)
     }
   }
 
@@ -169,7 +170,7 @@ export default function Historial() {
           <button className="btn btn-ghost" onClick={() => setShowHevy(true)}>📥 Importar desde Hevy</button>
         </div>
         <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>
-          Hevy exporta el historial como CSV. GynTrack lee tus sesiones y las añade al final, sin borrar nada.
+          Hevy exporta el historial como CSV. GymTrack lee tus sesiones y las añade al final, sin borrar nada.
         </p>
       </div>
 
@@ -223,7 +224,7 @@ export default function Historial() {
               </div>
             </div>
             <div className="modal-actions">
-              <button className="btn btn-ghost" onClick={() => setHevyResult(null) & setHevyResumen(null)}>Volver</button>
+              <button className="btn btn-ghost" onClick={() => { setHevyResult(null); setHevyResumen(null) }}>Volver</button>
               <button className="btn btn-primary" onClick={confirmarImportHevy}>Importar todo</button>
             </div>
           </>

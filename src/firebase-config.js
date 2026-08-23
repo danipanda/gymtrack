@@ -6,16 +6,16 @@
    3. Activa: Firestore Database → Crear base de datos → Modo producción.
    4. Activa: Hosting (se hace al publicar, ver README).
    5. En Project settings → Tus apps → Web (</>) → registra la app
-      y copia aquí el objeto firebaseConfig.
+      y crea un archivo `.env` en la raíz del proyecto con tus claves.
 
-   ⚠ Estas claves son públicas (van en el navegador). No es un secreto.
-   La seguridad real la dan las reglas de Firestore (firestore.rules).
+   ⚠ Las claves van en `.env` (no se sube a git). La seguridad real
+   la dan las reglas de Firestore (firestore.rules).
    ============================================================ */
 export const firebaseConfig = {
-  apiKey: "AIzaSyBqPj3Yvvwt3EJBUmE5BN6wvdfpo838M38",
-  authDomain: "gymtrack-panda.firebaseapp.com",
-  projectId: "gymtrack-panda",
-  storageBucket: "gymtrack-panda.firebasestorage.app",
-  messagingSenderId: "1093295372465",
-  appId: "1:1093295372465:web:0b3859be1f994079008a90"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || ""
 }

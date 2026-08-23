@@ -79,7 +79,7 @@ function Main({ view, setView, onRetry }) {
             id={`view-${v.id}`}
             className={"view" + (view === v.id ? " active" : "")}
           >
-            {v.el}
+            {view === v.id && v.el}
           </section>
         ))}
       </main>

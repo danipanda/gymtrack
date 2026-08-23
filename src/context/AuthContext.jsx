@@ -35,7 +35,11 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
-    await signOut(auth)
+    try {
+      await signOut(auth)
+    } catch {
+      // Ignorar errores de red al cerrar sesión
+    }
   }
 
   return (

@@ -42,7 +42,7 @@ export default function Entrenamiento() {
     if (sesion) {
       const { ini, fin } = semanaActual()
       if (sesion.fecha >= ini && sesion.fecha < fin) {
-        for (const it of sesion.items) if (it.grupo === grupo) n += it.series.length
+        for (const it of sesion.items) if (it.grupo === grupo) n += it.series.filter(s => num(s.peso) > 0 && num(s.reps) > 0).length
       }
     }
     return n

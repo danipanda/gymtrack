@@ -1,9 +1,8 @@
 import { useRef, useState } from 'react'
 import { useData } from '../context/DataContext'
 import {
-  escapeHtml, formatFecha, monthKey, monthLabel, prevMonthKey, today
+  escapeHtml, formatFecha, formatNum, monthKey, monthLabel, num, prevMonthKey, today
 } from '../lib/util'
-import { formatNum, num } from '../lib/util'
 import { statsMes, volumenPartesMes, statsEntrenamientoEjercicio } from '../lib/store'
 import Heptagon from '../components/charts/Heptagon'
 import EntrenamientoDetail from '../components/EntrenamientoDetail'

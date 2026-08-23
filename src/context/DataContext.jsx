@@ -6,7 +6,7 @@ import { defaultData, esRespaldo, normalizar, uid } from '../lib/model'
 import { computeRecords } from '../lib/store'
 import { norm } from '../lib/hevy'
 import {
-  loadAll, saveConfig, saveEntrenamiento, saveEntrenamientos, deleteEntrenamiento, writeBackup, clearAll
+  loadAll, saveConfig, saveEntrenamiento, saveEntrenamientos, deleteEntrenamiento, deleteEntrenamientosBatch, writeBackup, clearAll
 } from '../lib/db'
 
 const DataContext = createContext(null)
@@ -226,10 +226,10 @@ export function DataProvider({ children }) {
       const next = { ...dataRef.current, entrenamientos: dataRef.current.entrenamientos.filter(e => !set.has(e.id)) }
       commit(next)
       if (!user) return
-      for (const id of ids) {
-        try {
-          await deleteEntrenamiento(user.uid, id)
-        } catch { /* continúa con el resto */ }
+      try {
+        await deleteEntrenamientosBatch(user.uid, ids)
+      } catch {
+        toast("No se pudo sincronizar la eliminación con la nube.")
       }
     },
 
@@ -313,7 +313,7 @@ export function DataProvider({ children }) {
 
   const records = useMemo(
     () => (data ? computeRecords(data.entrenamientos) : {}),
-    [data]
+    [data?.entrenamientos]
   )
 
   const value = { data, status, offerImport, records, ...actions }

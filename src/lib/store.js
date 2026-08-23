@@ -9,7 +9,7 @@ export function statsEntrenamientoEjercicio(ent, ex) {
   if (!series.length) return null
   const cardio = esCardio(ex.tipo)
   const best1RM = cardio ? 0 : Math.max(...series.map(s => calc1RM(s.peso, s.reps)))
-  const volumen = series.reduce((acc, s) => acc + s.peso * s.reps, 0)
+  const volumen = series.reduce((acc, s) => acc + num(s.peso) * num(s.reps), 0)
   const reps = series.reduce((acc, s) => acc + s.reps, 0)
   return { best1RM, volumen, reps, repsPorSerie: series.length ? reps / series.length : 0 }
 }
