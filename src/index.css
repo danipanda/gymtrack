@@ -765,3 +765,109 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
   padding: 1px 6px;
   font-size: 12px;
 }
+
+/* ---------- Rest Timer (floating) ---------- */
+.rest-timer {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  background: var(--card);
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  padding: 14px 20px 16px;
+  min-width: 280px;
+  max-width: 340px;
+  box-shadow: 0 8px 32px rgba(79, 140, 255, 0.25), 0 0 0 1px rgba(79, 140, 255, 0.15);
+  animation: timerSlideIn 0.3s ease;
+}
+.rest-timer.finished {
+  border-color: var(--accent-2);
+  box-shadow: 0 8px 32px rgba(34, 211, 167, 0.3), 0 0 0 1px rgba(34, 211, 167, 0.2);
+}
+@keyframes timerSlideIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.rest-timer__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.rest-timer__label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--accent);
+}
+.rest-timer.finished .rest-timer__label { color: var(--accent-2); }
+.rest-timer__btns {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.rest-timer__adj {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.rest-timer__adj:hover { color: var(--text); border-color: var(--accent); }
+.rest-timer__dismiss {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.rest-timer__dismiss:hover { color: var(--danger); border-color: var(--danger); }
+.rest-timer__time {
+  font-size: 36px;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 2px;
+  color: var(--text);
+  margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.rest-timer.finished .rest-timer__time { color: var(--accent-2); }
+.rest-timer__bar-bg {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+.rest-timer__bar {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 0.25s linear;
+}
+.rest-timer.finished .rest-timer__bar { background: var(--accent-2); }
+
+/* Botón config descanso */
+.rest-config-btn {
+  font-size: 12px !important;
+  gap: 4px !important;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .rest-timer {
+    bottom: calc(70px + env(safe-area-inset-bottom));
+    min-width: 260px;
+    max-width: 300px;
+  }
+  .rest-timer__time { font-size: 30px; }
+}

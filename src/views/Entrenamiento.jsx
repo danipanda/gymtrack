@@ -6,18 +6,20 @@ import {
   parteById, resizeImage, semanaActual, today
 } from '../lib/util'
 import { getHistoricalBest, seriesSemana, statsEntrenamientoEjercicio } from '../lib/store'
-import { uid } from '../lib/model'
+import { uid, descansoDefault } from '../lib/model'
 import Modal from '../components/Modal'
 import Srow from '../components/Srow'
 import EjercicioOptions from '../components/EjercicioOptions'
+import RestTimer from '../components/RestTimer'
 
 export default function Entrenamiento() {
-  const { data, saveEntrenamiento, addEjercicio } = useData()
+  const { data, saveEntrenamiento, addEjercicio, updateEjercicio } = useData()
   const toast = useToast()
   const [sesion, setSesion] = useState(null)
   const [showAdd, setShowAdd] = useState(false)
   const [finish, setFinish] = useState(null) // { foto }
   const [recordsModal, setRecordsModal] = useState(null) // { estrellas }
+  const [timer, setTimer] = useState(null) // { itemId, remaining, duration }
 
   const hist = sesion ? getHistoricalBest(data.entrenamientos, sesion.id) : {}
 
@@ -31,7 +33,7 @@ export default function Entrenamiento() {
         const series = []
         for (let i = 0; i < item.series; i++) series.push({ peso: "", reps: "" })
         if (esCardio(ej.tipo) && ej.tiempoDefecto) series[0] = { peso: ej.tiempoDefecto, reps: 1 }
-        items.push({ id: uid(), ejercicioId: ej.id, nombre: ej.nombre, grupo: ej.grupo || "", tipo: ej.tipo || "fuerza", series })
+        items.push({ id: uid(), ejercicioId: ej.id, nombre: ej.nombre, grupo: ej.grupo || "", tipo: ej.tipo || "fuerza", descanso: ej.descanso || 120, series })
       }
     }
     setSesion({ id: uid(), fecha, nombre, items })
@@ -92,7 +94,7 @@ export default function Entrenamiento() {
     setSesion(s => ({
       ...s,
       items: [...s.items, {
-        id: uid(), ejercicioId: ej.id, nombre: ej.nombre, grupo: ej.grupo || payload.grupo || "", tipo: ej.tipo || payload.tipo || "fuerza", series
+        id: uid(), ejercicioId: ej.id, nombre: ej.nombre, grupo: ej.grupo || payload.grupo || "", tipo: ej.tipo || payload.tipo || "fuerza", descanso: ej.descanso || 120, series
       }]
     }))
     setShowAdd(false)
@@ -105,6 +107,36 @@ export default function Entrenamiento() {
   function cancelarSesion() {
     if (confirm("¿Descartar este entrenamiento sin guardar?")) {
       setSesion(null)
+      setTimer(null)
+    }
+  }
+
+  function onSeriesChecked(itemId) {
+    if (!sesion) return
+    const item = sesion.items.find(it => it.id === itemId)
+    if (!item) return
+    const duracion = item.descanso || 120
+    setTimer({ itemId, duration: duracion, key: Date.now() })
+  }
+
+  function adjustTimer(delta) {
+    setTimer(t => {
+      if (!t) return t
+      const newDur = Math.max(15, t.duration + delta)
+      return { ...t, duration: newDur, key: Date.now() }
+    })
+  }
+
+  function dismissTimer() { setTimer(null) }
+
+  function updateDescanso(itemId, newDescanso) {
+    setSesion(s => ({
+      ...s,
+      items: s.items.map(it => it.id === itemId ? { ...it, descanso: newDescanso } : it)
+    }))
+    const item = sesion?.items.find(it => it.id === itemId)
+    if (item?.ejercicioId) {
+      updateEjercicio(item.ejercicioId, { descanso: newDescanso })
     }
   }
 
@@ -205,6 +237,8 @@ export default function Entrenamiento() {
           onAddSerie={anadirSerie}
           onRemoveSerie={quitarSerie}
           onRemoveEjercicio={quitarEjercicio}
+          onSeriesChecked={onSeriesChecked}
+          onUpdateDescanso={updateDescanso}
         />
       ))}
 
@@ -230,6 +264,16 @@ export default function Entrenamiento() {
       />
 
       <RecordsModal records={recordsModal} onClose={() => setRecordsModal(null)} />
+
+      {timer && (
+        <RestTimer
+          key={timer.key}
+          duration={timer.duration}
+          onDone={() => { toast("¡Descanso terminado! Puedes continuar 💪"); setTimer(null) }}
+          onAdjust={adjustTimer}
+          onDismiss={dismissTimer}
+        />
+      )}
     </>
   )
 }
@@ -275,7 +319,7 @@ function StartForm({ rutinas, onStart }) {
   )
 }
 
-function ExerciseBlock({ item, hist, entrenamientos, seriesSemanaSesion, onUpdate, onAddSerie, onRemoveSerie, onRemoveEjercicio }) {
+function ExerciseBlock({ item, hist, entrenamientos, seriesSemanaSesion, onUpdate, onAddSerie, onRemoveSerie, onRemoveEjercicio, onSeriesChecked, onUpdateDescanso }) {
   const cardio = esCardio(item.tipo)
   const ultimosPesos = ultimosValores(entrenamientos, item.ejercicioId, item.nombre, "peso")
   const ultimosReps = ultimosValores(entrenamientos, item.ejercicioId, item.nombre, "reps")
@@ -289,6 +333,18 @@ function ExerciseBlock({ item, hist, entrenamientos, seriesSemanaSesion, onUpdat
   const { best1RMActual, volActual } = statsItem(item)
   const esRecord1RM = !cardio && best1RMActual > best1RM && best1RMActual > 0
   const esRecordVol = volActual > bestVol && volActual > 0
+
+  const descansoMin = Math.floor((item.descanso || 120) / 60)
+  const descansoSec = (item.descanso || 120) % 60
+
+  function handleUpdateSerie(itemId, idx, campo, valor) {
+    const wasDone = num(item.series[idx]?.rpe) >= 5
+    onUpdate(itemId, idx, campo, valor)
+    const isNowDone = campo === "rpe" && num(valor) >= 5
+    if (!wasDone && isNowDone) {
+      onSeriesChecked(itemId)
+    }
+  }
 
   return (
     <div className="exercise-block" data-item={item.id}>
@@ -323,15 +379,30 @@ function ExerciseBlock({ item, hist, entrenamientos, seriesSemanaSesion, onUpdat
             cardio={cardio}
             prevPeso={ultimosPesos?.[i]}
             prevReps={ultimosReps?.[i]}
-            onInput={onUpdate}
-            onRpe={onUpdate}
+            onInput={handleUpdateSerie}
+            onRpe={handleUpdateSerie}
             onRemove={onRemoveSerie}
           />
         ))}
       </div>
 
       <div className="flex-between" style={{ marginTop: 10 }}>
-        <button className="btn btn-ghost btn-sm" onClick={() => onAddSerie(item.id)}>+ Añadir serie</button>
+        <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+          <button className="btn btn-ghost btn-sm" onClick={() => onAddSerie(item.id)}>+ Añadir serie</button>
+          <button
+            className="btn btn-ghost btn-sm rest-config-btn"
+            onClick={() => {
+              const val = prompt("Descanso entre series (segundos):", item.descanso || 120)
+              if (val !== null) {
+                const n = Math.max(15, Math.min(600, num(val)))
+                onUpdateDescanso(item.id, n)
+              }
+            }}
+            title={`Descanso: ${descansoMin}:${String(descansoSec).padStart(2, "0")} — Clic para cambiar`}
+          >
+            🕐 {descansoMin}:{String(descansoSec).padStart(2, "0")}
+          </button>
+        </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
           {cardio
             ? <span className="badge badge-dim">Tiempo total: <b>{fmtUnidad(volActual, item.tipo)}</b></span>

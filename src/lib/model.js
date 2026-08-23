@@ -11,32 +11,42 @@ const MAPA_GRUPOS = {
 
 export const SCHEMA_VERSION = 4
 
+/* Tiempo de descanso por defecto según grupo muscular (en segundos) */
+const DESCANSO_DEFAULT = {
+  pecho: 150, espalda: 150, "pierna-anterior": 150, "pierna-posterior": 150,
+  brazos: 90, core: 90, cardio: 90
+}
+
+export function descansoDefault(grupo) {
+  return DESCANSO_DEFAULT[grupo] ?? 120
+}
+
 export function defaultEjercicios() {
   return [
-    { id: "ex-pressbanca", nombre: "Press de banca", grupo: "pecho", tipo: "fuerza" },
-    { id: "ex-press-hombro", nombre: "Press militar", grupo: "brazos", tipo: "fuerza" },
-    { id: "ex-sentadilla", nombre: "Sentadilla", grupo: "pierna-anterior", tipo: "fuerza" },
-    { id: "ex-peso-muerto", nombre: "Peso muerto", grupo: "pierna-posterior", tipo: "fuerza" },
-    { id: "ex-dominadas", nombre: "Dominadas", grupo: "espalda", tipo: "fuerza" },
-    { id: "ex-curl-biceps", nombre: "Curl bíceps", grupo: "brazos", tipo: "fuerza" },
-    { id: "ex-fondos", nombre: "Fondos", grupo: "brazos", tipo: "fuerza" },
-    { id: "ex-prensa", nombre: "Prensa de piernas", grupo: "pierna-anterior", tipo: "fuerza" },
-    { id: "ex-boxeo", nombre: "Boxeo", grupo: "cardio", tipo: "cardio" },
-    { id: "ex-correr", nombre: "Correr", grupo: "cardio", tipo: "cardio" },
-    { id: "ex-empuje-cadera", nombre: "Empuje de cadera", grupo: "pierna-posterior", tipo: "fuerza" },
-    { id: "ex-empuje-trineo", nombre: "Empuje de trineo", grupo: "pierna-anterior", tipo: "fuerza" },
-    { id: "ex-sentadilla-hack", nombre: "Sentadilla hack", grupo: "pierna-anterior", tipo: "fuerza" },
-    { id: "ex-sprint-abdominal", nombre: "Sprint abdominal", grupo: "core", tipo: "fuerza" },
-    { id: "ex-lu-raises", nombre: "LU raises", grupo: "brazos", tipo: "fuerza" },
-    { id: "ex-extension-cuello", nombre: "Extensión de cuello", grupo: "core", tipo: "fuerza" },
-    { id: "ex-curls-antebrazo", nombre: "Curls de antebrazo", grupo: "brazos", tipo: "fuerza" },
-    { id: "ex-remo-iso", nombre: "Remo iso-lateral", grupo: "espalda", tipo: "fuerza" },
-    { id: "ex-fondos-paralelas", nombre: "Fondos en paralelas", grupo: "brazos", tipo: "fuerza" },
-    { id: "ex-flexiones", nombre: "Flexiones", grupo: "pecho", tipo: "fuerza" },
-    { id: "ex-press-banca-inclinado", nombre: "Press banca inclinado", grupo: "pecho", tipo: "fuerza" },
-    { id: "ex-elevaciones-laterales", nombre: "Elevaciones laterales", grupo: "brazos", tipo: "fuerza" },
-    { id: "ex-extension-triceps", nombre: "Extensión de tríceps", grupo: "brazos", tipo: "fuerza" },
-    { id: "ex-baile", nombre: "Baile", grupo: "cardio", tipo: "cardio", tiempoDefecto: 75 }
+    { id: "ex-pressbanca", nombre: "Press de banca", grupo: "pecho", tipo: "fuerza", descanso: 150 },
+    { id: "ex-press-hombro", nombre: "Press militar", grupo: "brazos", tipo: "fuerza", descanso: 150 },
+    { id: "ex-sentadilla", nombre: "Sentadilla", grupo: "pierna-anterior", tipo: "fuerza", descanso: 150 },
+    { id: "ex-peso-muerto", nombre: "Peso muerto", grupo: "pierna-posterior", tipo: "fuerza", descanso: 150 },
+    { id: "ex-dominadas", nombre: "Dominadas", grupo: "espalda", tipo: "fuerza", descanso: 150 },
+    { id: "ex-curl-biceps", nombre: "Curl bíceps", grupo: "brazos", tipo: "fuerza", descanso: 90 },
+    { id: "ex-fondos", nombre: "Fondos", grupo: "brazos", tipo: "fuerza", descanso: 120 },
+    { id: "ex-prensa", nombre: "Prensa de piernas", grupo: "pierna-anterior", tipo: "fuerza", descanso: 150 },
+    { id: "ex-boxeo", nombre: "Boxeo", grupo: "cardio", tipo: "cardio", descanso: 90 },
+    { id: "ex-correr", nombre: "Correr", grupo: "cardio", tipo: "cardio", descanso: 90 },
+    { id: "ex-empuje-cadera", nombre: "Empuje de cadera", grupo: "pierna-posterior", tipo: "fuerza", descanso: 120 },
+    { id: "ex-empuje-trineo", nombre: "Empuje de trineo", grupo: "pierna-anterior", tipo: "fuerza", descanso: 150 },
+    { id: "ex-sentadilla-hack", nombre: "Sentadilla hack", grupo: "pierna-anterior", tipo: "fuerza", descanso: 150 },
+    { id: "ex-sprint-abdominal", nombre: "Sprint abdominal", grupo: "core", tipo: "fuerza", descanso: 90 },
+    { id: "ex-lu-raises", nombre: "LU raises", grupo: "brazos", tipo: "fuerza", descanso: 90 },
+    { id: "ex-extension-cuello", nombre: "Extensión de cuello", grupo: "core", tipo: "fuerza", descanso: 90 },
+    { id: "ex-curls-antebrazo", nombre: "Curls de antebrazo", grupo: "brazos", tipo: "fuerza", descanso: 90 },
+    { id: "ex-remo-iso", nombre: "Remo iso-lateral", grupo: "espalda", tipo: "fuerza", descanso: 120 },
+    { id: "ex-fondos-paralelas", nombre: "Fondos en paralelas", grupo: "brazos", tipo: "fuerza", descanso: 120 },
+    { id: "ex-flexiones", nombre: "Flexiones", grupo: "pecho", tipo: "fuerza", descanso: 120 },
+    { id: "ex-press-banca-inclinado", nombre: "Press banca inclinado", grupo: "pecho", tipo: "fuerza", descanso: 150 },
+    { id: "ex-elevaciones-laterales", nombre: "Elevaciones laterales", grupo: "brazos", tipo: "fuerza", descanso: 90 },
+    { id: "ex-extension-triceps", nombre: "Extensión de tríceps", grupo: "brazos", tipo: "fuerza", descanso: 90 },
+    { id: "ex-baile", nombre: "Baile", grupo: "cardio", tipo: "cardio", tiempoDefecto: 75, descanso: 90 }
   ]
 }
 
