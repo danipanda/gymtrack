@@ -1,7 +1,7 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { num } from '../lib/util'
+import RpeModal from './RpeModal'
 
-const RPE_OPTS = ["", 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
 const RPE_W = 150
 const DEL_W = 90
 
@@ -12,6 +12,7 @@ export default function Srow({
 }) {
   const contentRef = useRef(null)
   const drag = useRef({ startX: 0, startY: 0, current: 0, dragging: false })
+  const [showRpe, setShowRpe] = useState(false)
 
   const prevPesoRaw = num(prevPeso)
   const prevRepsRaw = num(prevReps)
@@ -86,43 +87,55 @@ export default function Srow({
   }
 
   return (
-    <div className={"srow" + (done ? " done" : "")} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-      <div className="srow-reveal srow-rpe">
-        <select value={ser.rpe || ""} onChange={(e) => onRpe(itemId, idx, e.target.value)}>
-          {RPE_OPTS.map(v => <option key={String(v)} value={v}>{v}</option>)}
-        </select>
+    <>
+      <div className={"srow" + (done ? " done" : "")} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+        <div className="srow-reveal srow-rpe">
+          <button type="button" className="rpe-swipe-btn" onClick={() => setShowRpe(true)}>
+            {done ? `${num(ser.rpe)}` : "RPE"}
+          </button>
+        </div>
+        <div className="srow-reveal srow-del">
+          <button type="button" className="srow-del-btn" onClick={() => onRemove(itemId, idx)}>🗑</button>
+        </div>
+        <div className="srow-content" ref={contentRef}>
+          <span className="srow-num">{idx + 1}{prevText ? <span className="rec-peso">↑{prevText}</span> : ""}</span>
+          <label className="srow-in">
+            <input
+              type="number" min="0" step="0.5" value={displayPeso} placeholder="0"
+              onFocus={() => onFocus("peso")}
+              onChange={(e) => onInput(itemId, idx, "peso", e.target.value)}
+              onBlur={() => onBlur("peso")}
+            />
+            <span className="srow-unit">{cardio ? "⏱" : "kg"}</span>
+          </label>
+          <label className="srow-in">
+            <input
+              type="number" min="0" step="1" value={displayReps} placeholder="0"
+              onFocus={() => onFocus("reps")}
+              onChange={(e) => onInput(itemId, idx, "reps", e.target.value)}
+              onBlur={() => onBlur("reps")}
+            />
+            <span className="srow-unit">reps</span>
+          </label>
+          <span className="srow-done">{done ? "✓" + num(ser.rpe) : ""}</span>
+          <span className="srow-desktop">
+            <button
+              type="button"
+              className={"rpe-desktop-btn" + (done ? " done" : "")}
+              onClick={() => setShowRpe(true)}
+            >
+              {done ? `RPE ${num(ser.rpe)}` : "RPE"}
+            </button>
+            <button type="button" className="btn btn-danger btn-sm" onClick={() => onRemove(itemId, idx)}>✕</button>
+          </span>
+        </div>
       </div>
-      <div className="srow-reveal srow-del">
-        <button type="button" className="srow-del-btn" onClick={() => onRemove(itemId, idx)}>🗑</button>
-      </div>
-      <div className="srow-content" ref={contentRef}>
-        <span className="srow-num">{idx + 1}{prevText ? <span className="rec-peso">↑{prevText}</span> : ""}</span>
-        <label className="srow-in">
-          <input
-            type="number" min="0" step="0.5" value={displayPeso} placeholder="0"
-            onFocus={() => onFocus("peso")}
-            onChange={(e) => onInput(itemId, idx, "peso", e.target.value)}
-            onBlur={() => onBlur("peso")}
-          />
-          <span className="srow-unit">{cardio ? "⏱" : "kg"}</span>
-        </label>
-        <label className="srow-in">
-          <input
-            type="number" min="0" step="1" value={displayReps} placeholder="0"
-            onFocus={() => onFocus("reps")}
-            onChange={(e) => onInput(itemId, idx, "reps", e.target.value)}
-            onBlur={() => onBlur("reps")}
-          />
-          <span className="srow-unit">reps</span>
-        </label>
-        <span className="srow-done">{done ? "✓" + num(ser.rpe) : ""}</span>
-        <span className="srow-desktop">
-          <select value={ser.rpe || ""} onChange={(e) => onRpe(itemId, idx, e.target.value)}>
-            {RPE_OPTS.map(v => <option key={String(v)} value={v}>{v}</option>)}
-          </select>
-          <button type="button" className="btn btn-danger btn-sm" onClick={() => onRemove(itemId, idx)}>✕</button>
-        </span>
-      </div>
-    </div>
+      <RpeModal
+        open={showRpe}
+        value={ser.rpe ? num(ser.rpe) : null}
+        onSelect={(v) => onRpe(itemId, idx, String(v))}
+        onClose={() => setShowRpe(false)}
+      />
+    </>
   )
 }

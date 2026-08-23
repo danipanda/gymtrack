@@ -269,9 +269,10 @@ export default function Entrenamiento() {
         <RestTimer
           key={timer.key}
           duration={timer.duration}
-          onDone={() => { toast("¡Descanso terminado! Puedes continuar 💪"); setTimer(null) }}
-          onAdjust={adjustTimer}
-          onDismiss={dismissTimer}
+          onConfirm={(newDur) => {
+            setTimer(t => t ? { ...t, duration: newDur, key: Date.now() } : t)
+          }}
+          onDismiss={() => setTimer(null)}
         />
       )}
     </>
