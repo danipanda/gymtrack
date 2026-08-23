@@ -338,10 +338,14 @@ function ExerciseBlock({ item, hist, entrenamientos, seriesSemanaSesion, onUpdat
   const descansoMin = Math.floor((item.descanso || 120) / 60)
   const descansoSec = (item.descanso || 120) % 60
 
-  function handleUpdateSerie(itemId, idx, campo, valor) {
-    const wasDone = num(item.series[idx]?.rpe) >= 5
+  function handleInputSerie(itemId, idx, campo, valor) {
     onUpdate(itemId, idx, campo, valor)
-    const isNowDone = campo === "rpe" && num(valor) >= 5
+  }
+
+  function handleRpeSerie(itemId, idx, valor) {
+    const wasDone = num(item.series[idx]?.rpe) >= 5
+    onUpdate(itemId, idx, "rpe", valor)
+    const isNowDone = num(valor) >= 5
     if (!wasDone && isNowDone) {
       onSeriesChecked(itemId)
     }
@@ -380,8 +384,8 @@ function ExerciseBlock({ item, hist, entrenamientos, seriesSemanaSesion, onUpdat
             cardio={cardio}
             prevPeso={ultimosPesos?.[i]}
             prevReps={ultimosReps?.[i]}
-            onInput={handleUpdateSerie}
-            onRpe={handleUpdateSerie}
+            onInput={handleInputSerie}
+            onRpe={handleRpeSerie}
             onRemove={onRemoveSerie}
           />
         ))}
