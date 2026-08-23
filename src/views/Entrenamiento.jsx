@@ -11,6 +11,7 @@ import Modal from '../components/Modal'
 import Srow from '../components/Srow'
 import EjercicioOptions from '../components/EjercicioOptions'
 import RestTimer from '../components/RestTimer'
+import RestConfigModal from '../components/RestConfigModal'
 
 export default function Entrenamiento() {
   const { data, saveEntrenamiento, addEjercicio, updateEjercicio } = useData()
@@ -327,6 +328,7 @@ function ExerciseBlock({ item, hist, entrenamientos, seriesSemanaSesion, onUpdat
   const mev = mevDe(item.grupo)
   const seriesSem = seriesSemanaSesion(item.grupo)
   const mevOk = mev !== null && seriesSem >= mev
+  const [showRestConfig, setShowRestConfig] = useState(false)
 
   const key = item.ejercicioId || item.nombre
   const best1RM = cardio ? 0 : num(hist[key]?.mejor1RM)
@@ -396,13 +398,7 @@ function ExerciseBlock({ item, hist, entrenamientos, seriesSemanaSesion, onUpdat
           <button className="btn btn-ghost btn-sm" onClick={() => onAddSerie(item.id)}>+ Añadir serie</button>
           <button
             className="btn btn-ghost btn-sm rest-config-btn"
-            onClick={() => {
-              const val = prompt("Descanso entre series (segundos):", item.descanso || 120)
-              if (val !== null) {
-                const n = Math.max(15, Math.min(600, num(val)))
-                onUpdateDescanso(item.id, n)
-              }
-            }}
+            onClick={() => setShowRestConfig(true)}
             title={`Descanso: ${descansoMin}:${String(descansoSec).padStart(2, "0")} — Clic para cambiar`}
           >
             🕐 {descansoMin}:{String(descansoSec).padStart(2, "0")}
@@ -419,6 +415,13 @@ function ExerciseBlock({ item, hist, entrenamientos, seriesSemanaSesion, onUpdat
           {esRecordVol ? <span className="badge badge-star">⭐ {cardio ? "Récord tiempo" : "Récord volumen"}</span> : ""}
         </div>
       </div>
+
+      <RestConfigModal
+        open={showRestConfig}
+        value={item.descanso || 120}
+        onConfirm={(n) => onUpdateDescanso(item.id, n)}
+        onClose={() => setShowRestConfig(false)}
+      />
     </div>
   )
 }
