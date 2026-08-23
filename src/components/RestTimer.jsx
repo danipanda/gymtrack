@@ -19,7 +19,6 @@ function playBeep() {
 
 export default function RestTimer({ duration, onConfirm, onDismiss }) {
   const [remaining, setRemaining] = useState(duration)
-  const [started, setStarted] = useState(false)
   const [elapsed, setElapsed] = useState(false)
   const intervalRef = useRef(null)
   const startRef = useRef(Date.now())
@@ -28,11 +27,10 @@ export default function RestTimer({ duration, onConfirm, onDismiss }) {
     startRef.current = Date.now()
     setRemaining(duration)
     setElapsed(false)
-    setStarted(false)
   }, [duration])
 
   useEffect(() => {
-    if (!started || elapsed) return
+    if (elapsed) return
     intervalRef.current = setInterval(() => {
       const sec = Math.floor((Date.now() - startRef.current) / 1000)
       const left = Math.max(0, duration - sec)
@@ -44,21 +42,13 @@ export default function RestTimer({ duration, onConfirm, onDismiss }) {
       }
     }, 250)
     return () => clearInterval(intervalRef.current)
-  }, [duration, started, elapsed])
+  }, [duration, elapsed])
 
   function adjust(delta) {
-    onConfirm(Math.max(15, duration + delta))
-  }
-
-  function toggleStart() {
-    if (elapsed) {
-      onDismiss()
-      return
-    }
-    if (!started) {
-      startRef.current = Date.now()
-      setStarted(true)
-    }
+    const newDur = Math.max(15, duration + delta)
+    const elapsedSec = Math.floor((Date.now() - startRef.current) / 1000)
+    onConfirm(newDur)
+    startRef.current = Date.now() - (elapsedSec * 1000)
   }
 
   const mins = Math.floor(remaining / 60)
@@ -82,9 +72,8 @@ export default function RestTimer({ duration, onConfirm, onDismiss }) {
           <div className={"timer-bar" + (elapsed ? " done" : "")} style={{ width: pct + "%" }} />
         </div>
         <div className="modal-actions">
-          <button className="btn btn-primary" onClick={toggleStart}>
-            {elapsed ? "Continuar" : started ? "Pausar" : "Iniciar"}
-          </button>
+          <button className="btn btn-ghost" onClick={onDismiss}>Omitir</button>
+          {elapsed && <button className="btn btn-primary" onClick={onDismiss}>Continuar</button>}
         </div>
       </div>
     </Modal>
