@@ -70,7 +70,14 @@ export function DataProvider({ children }) {
         const loaded = await loadAll(user.uid)
         if (cancel) return
         if (loaded) {
-          commit(loaded)
+          const rutinasSinId = loaded.rutinas.some(r => !r.id)
+          if (rutinasSinId) {
+            loaded.rutinas = loaded.rutinas.map(r => r.id ? r : { ...r, id: uid() })
+            commit(loaded)
+            syncConfig(loaded)
+          } else {
+            commit(loaded)
+          }
           setStatus("ready")
           return
         }

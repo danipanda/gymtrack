@@ -305,7 +305,7 @@ function StartForm({ rutinas, onStart }) {
             <label>Partir de una rutina</label>
             <select value={rutinaId} onChange={(e) => setRutinaId(e.target.value)}>
               <option value="">— Sin rutina (añadir ejercicios manualmente) —</option>
-              {rutinas.map(r => <option key={r.id} value={r.id}>{escapeHtml(r.nombre)}</option>)}
+              {rutinas.filter(r => r.id).map(r => <option key={r.id} value={r.id}>{escapeHtml(r.nombre)}</option>)}
             </select>
           </div>
           <div className="field" style={{ flex: "0 0 auto" }}>
