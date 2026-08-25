@@ -191,7 +191,9 @@ export function DataProvider({ children }) {
     },
 
     async saveRutina(rutina) {
-      const rutinas = [...dataRef.current.rutinas.filter(r => r.id !== rutina.id), rutina]
+      const id = rutina.id || uid()
+      const saved = { ...rutina, id }
+      const rutinas = [...dataRef.current.rutinas.filter(r => r.id !== id), saved]
       const next = { ...dataRef.current, rutinas }
       commit(next)
       await syncConfig(next)
