@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import Modal from './Modal'
 
+let _audioCtx = null
 function playBeep() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
+    if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)()
+    if (_audioCtx.state === "suspended") _audioCtx.resume()
+    const osc = _audioCtx.createOscillator()
+    const gain = _audioCtx.createGain()
     osc.connect(gain)
-    gain.connect(ctx.destination)
+    gain.connect(_audioCtx.destination)
     osc.frequency.value = 880
     osc.type = "sine"
     gain.gain.value = 0.3
     osc.start()
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5)
-    osc.stop(ctx.currentTime + 0.5)
+    gain.gain.exponentialRampToValueAtTime(0.001, _audioCtx.currentTime + 0.5)
+    osc.stop(_audioCtx.currentTime + 0.5)
   } catch { /* sin audio */ }
 }
 

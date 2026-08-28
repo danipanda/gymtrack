@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { ToastProvider } from './context/ToastContext'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DataProvider, useData } from './context/DataContext'
@@ -37,13 +37,13 @@ function Main({ view, setView, onRetry }) {
   if (status !== "ready") return <Loading />
   if (offerImport) return <Import />
 
-  const views = [
+  const views = useMemo(() => [
     { id: "calendario", el: <Calendario /> },
     { id: "entrenamiento", el: <Entrenamiento /> },
     { id: "rutinas", el: <Rutinas /> },
     { id: "historial", el: <Historial /> },
     { id: "progreso", el: <Progreso /> }
-  ]
+  ], [])
 
   return (
     <>

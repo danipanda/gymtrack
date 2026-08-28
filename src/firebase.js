@@ -27,7 +27,7 @@ if (isFirebaseConfigured) {
   _db = initializeFirestore(_app, {
     localCache: persistentLocalCache({
       tabManager: persistentMultipleTabManager(),
-      cacheSizeBytes: 100 * 1024 * 1024,
+      cacheSizeBytes: 20 * 1024 * 1024,
     }),
   })
 }

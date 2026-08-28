@@ -114,9 +114,27 @@ export function DataProvider({ children }) {
   }, [user])
 
   /* ---------- Helpers ---------- */
+  const syncTimerRef = useRef(null)
+  const pendingSyncRef = useRef(null)
+
   function commit(next) {
     setData(next)
     if (user) writeCache(user.uid, next)
+  }
+
+  function scheduleSyncConfig(next) {
+    if (!user) return
+    pendingSyncRef.current = next
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current)
+    syncTimerRef.current = setTimeout(async () => {
+      const data = pendingSyncRef.current
+      if (!data) return
+      try {
+        await saveConfig(user.uid, { ejercicios: data.ejercicios, rutinas: data.rutinas })
+      } catch {
+        toast("No se pudo sincronizar con la nube.")
+      }
+    }, 500)
   }
 
   async function syncConfig(next) {
@@ -144,14 +162,14 @@ export function DataProvider({ children }) {
       if (esCardio(ej.tipo) && tiempoDefecto) ej.tiempoDefecto = num(tiempoDefecto)
       const next = { ...dataRef.current, ejercicios: [...dataRef.current.ejercicios, ej] }
       commit(next)
-      await syncConfig(next)
+      scheduleSyncConfig(next)
       return ej
     },
 
     async deleteEjercicio(id) {
       const next = { ...dataRef.current, ejercicios: dataRef.current.ejercicios.filter(e => e.id !== id) }
       commit(next)
-      await syncConfig(next)
+      scheduleSyncConfig(next)
     },
 
     /* Actualiza campos de un ejercicio del catálogo */
@@ -161,7 +179,7 @@ export function DataProvider({ children }) {
         ejercicios: dataRef.current.ejercicios.map(e => e.id === id ? { ...e, ...campos } : e)
       }
       commit(next)
-      await syncConfig(next)
+      scheduleSyncConfig(next)
     },
 
     /* Fusiona varios ejercicios en uno: reescribe sus referencias en
@@ -203,13 +221,13 @@ export function DataProvider({ children }) {
       const rutinas = [...dataRef.current.rutinas.filter(r => r.id !== id), saved]
       const next = { ...dataRef.current, rutinas }
       commit(next)
-      await syncConfig(next)
+      scheduleSyncConfig(next)
     },
 
     async deleteRutina(id) {
       const next = { ...dataRef.current, rutinas: dataRef.current.rutinas.filter(r => r.id !== id) }
       commit(next)
-      await syncConfig(next)
+      scheduleSyncConfig(next)
     },
 
     async saveEntrenamiento(ent) {
@@ -320,9 +338,11 @@ export function DataProvider({ children }) {
     }
   }
 
+  const entKey = data?.entrenamientos?.length ?? 0
   const records = useMemo(
     () => (data ? computeRecords(data.entrenamientos) : {}),
-    [data?.entrenamientos]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [entKey]
   )
 
   const value = { data, status, offerImport, records, ...actions }

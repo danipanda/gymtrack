@@ -4,6 +4,8 @@ import Modal from './Modal'
 export default function RestConfigModal({ open, value, onConfirm, onClose }) {
   const [secs, setSecs] = useState(value)
 
+  if (open && secs !== value) setSecs(value)
+
   function adjust(delta) {
     setSecs(s => Math.max(15, Math.min(600, s + delta)))
   }
