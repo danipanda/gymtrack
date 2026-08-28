@@ -373,7 +373,7 @@ function ExerciseBlock({ item, reorderIndex, onReorder, hist, entrenamientos, se
   return (
     <div className="exercise-block reorder-item" data-item={item.id}>
       <div className="ex-head">
-        <span className="drag-handle" onPointerDown={onPointerDown}>⋮⋮</span>
+        <span className="drag-handle" role="button" aria-label="Arrastrar para reordenar" onPointerDown={onPointerDown}>⋮⋮</span>
         <h4>
           {cardio ? "🏃" : "🏋️"} {escapeHtml(item.nombre)}
           {item.grupo ? <span className="badge badge-dim">{escapeHtml(parteById(item.grupo).nombre)}</span> : ""}

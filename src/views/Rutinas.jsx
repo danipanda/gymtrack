@@ -3,6 +3,7 @@ import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import { escapeHtml, formatFecha, num, PARTES, parteById, esCardio } from '../lib/util'
 import { usoEjercicio } from '../lib/store'
+import { uid } from '../lib/model'
 import { useReorder } from '../lib/useReorder'
 import Modal from '../components/Modal'
 import EjercicioOptions from '../components/EjercicioOptions'
@@ -77,27 +78,29 @@ export default function Rutinas() {
   )
 }
 
-function RutinaItem({ it, i, items, setItems, ejercicios }) {
+function RutinaItem({ it, i, setItems, ejercicios }) {
   const ej = ejercicios.find(e => e.id === it.ejercicioId)
   const onReorder = (from, to) => {
-    const copy = [...items]
-    const [moved] = copy.splice(from, 1)
-    copy.splice(to, 0, moved)
-    setItems(copy)
+    setItems(prev => {
+      const copy = [...prev]
+      const [moved] = copy.splice(from, 1)
+      copy.splice(to, 0, moved)
+      return copy
+    })
   }
   const { onPointerDown } = useReorder(i, onReorder)
   return (
     <div className="reorder-item" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, padding: 8, background: "var(--bg-soft)", borderRadius: 8, border: "1px solid var(--border)" }}>
-      <span className="drag-handle" onPointerDown={onPointerDown}>⋮⋮</span>
+      <span className="drag-handle" role="button" aria-label="Arrastrar para reordenar" onPointerDown={onPointerDown}>⋮⋮</span>
       <span style={{ flex: 1, fontWeight: 600 }}>{escapeHtml(ej?.nombre || "¿?")}</span>
       <input type="number" value={it.series} min="1" style={{ width: 70 }} onChange={(e) => {
-        const copy = [...items]; copy[i] = { ...copy[i], series: e.target.value }; setItems(copy)
+        setItems(prev => { const copy = [...prev]; copy[i] = { ...copy[i], series: e.target.value }; return copy })
       }} />
       <span className="muted">×</span>
       <input type="number" value={it.reps} min="1" style={{ width: 70 }} onChange={(e) => {
-        const copy = [...items]; copy[i] = { ...copy[i], reps: e.target.value }; setItems(copy)
+        setItems(prev => { const copy = [...prev]; copy[i] = { ...copy[i], reps: e.target.value }; return copy })
       }} />
-      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setItems(prev => prev.filter((_, j) => j !== i))}>✕</button>
     </div>
   )
 }
@@ -106,14 +109,14 @@ function RutinaEditor({ rutina, onClose, onSave }) {
   const { data } = useData()
   const toast = useToast()
   const [nombre, setNombre] = useState(rutina.nombre)
-  const [items, setItems] = useState(rutina.items)
+  const [items, setItems] = useState(() => rutina.items.map(it => ({ ...it, _key: it._key || uid() })))
   const [nuevoEj, setNuevoEj] = useState("")
   const [nuevoSeries, setNuevoSeries] = useState(3)
   const [nuevoReps, setNuevoReps] = useState(10)
 
   function anadir() {
     if (!nuevoEj) { toast("Selecciona un ejercicio."); return }
-    setItems([...items, { ejercicioId: nuevoEj, series: num(nuevoSeries) || 3, reps: num(nuevoReps) || 10 }])
+    setItems(prev => [...prev, { ejercicioId: nuevoEj, series: num(nuevoSeries) || 3, reps: num(nuevoReps) || 10, _key: uid() }])
     setNuevoEj("")
   }
 
@@ -123,7 +126,7 @@ function RutinaEditor({ rutina, onClose, onSave }) {
     onSave({
       id: rutina.id,
       nombre: nombre.trim(),
-      items: items.map(it => ({ ejercicioId: it.ejercicioId, series: num(it.series) || 1, reps: num(it.reps) || 1 }))
+      items: items.map(({ _key, ...it }) => ({ ejercicioId: it.ejercicioId, series: num(it.series) || 1, reps: num(it.reps) || 1 }))
     })
   }
 
@@ -139,7 +142,7 @@ function RutinaEditor({ rutina, onClose, onSave }) {
 
       <div id="rut-items" className="reorder-list">
         {items.map((it, i) => (
-          <RutinaItem key={i} it={it} i={i} items={items} setItems={setItems} ejercicios={data.ejercicios} />
+          <RutinaItem key={it._key} it={it} i={i} setItems={setItems} ejercicios={data.ejercicios} />
         ))}
       </div>
 
