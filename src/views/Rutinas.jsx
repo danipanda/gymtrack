@@ -3,6 +3,7 @@ import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import { escapeHtml, formatFecha, num, PARTES, parteById, esCardio } from '../lib/util'
 import { usoEjercicio } from '../lib/store'
+import { useReorder } from '../lib/useReorder'
 import Modal from '../components/Modal'
 import EjercicioOptions from '../components/EjercicioOptions'
 
@@ -76,6 +77,31 @@ export default function Rutinas() {
   )
 }
 
+function RutinaItem({ it, i, items, setItems, ejercicios }) {
+  const ej = ejercicios.find(e => e.id === it.ejercicioId)
+  const onReorder = (from, to) => {
+    const copy = [...items]
+    const [moved] = copy.splice(from, 1)
+    copy.splice(to, 0, moved)
+    setItems(copy)
+  }
+  const { onPointerDown } = useReorder(i, onReorder)
+  return (
+    <div className="reorder-item" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, padding: 8, background: "var(--bg-soft)", borderRadius: 8, border: "1px solid var(--border)" }}>
+      <span className="drag-handle" onPointerDown={onPointerDown}>⋮⋮</span>
+      <span style={{ flex: 1, fontWeight: 600 }}>{escapeHtml(ej?.nombre || "¿?")}</span>
+      <input type="number" value={it.series} min="1" style={{ width: 70 }} onChange={(e) => {
+        const copy = [...items]; copy[i] = { ...copy[i], series: e.target.value }; setItems(copy)
+      }} />
+      <span className="muted">×</span>
+      <input type="number" value={it.reps} min="1" style={{ width: 70 }} onChange={(e) => {
+        const copy = [...items]; copy[i] = { ...copy[i], reps: e.target.value }; setItems(copy)
+      }} />
+      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>
+    </div>
+  )
+}
+
 function RutinaEditor({ rutina, onClose, onSave }) {
   const { data } = useData()
   const toast = useToast()
@@ -111,23 +137,10 @@ function RutinaEditor({ rutina, onClose, onSave }) {
         </div>
       </div>
 
-      <div id="rut-items">
-        {items.map((it, i) => {
-          const ej = data.ejercicios.find(e => e.id === it.ejercicioId)
-          return (
-            <div key={i} className="series-table" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, padding: 8, background: "var(--bg-soft)", borderRadius: 8, border: "1px solid var(--border)" }}>
-              <span style={{ flex: 1, fontWeight: 600 }}>{escapeHtml(ej?.nombre || "¿?")}</span>
-              <input type="number" value={it.series} min="1" style={{ width: 70 }} onChange={(e) => {
-                const copy = [...items]; copy[i] = { ...copy[i], series: e.target.value }; setItems(copy)
-              }} />
-              <span className="muted">×</span>
-              <input type="number" value={it.reps} min="1" style={{ width: 70 }} onChange={(e) => {
-                const copy = [...items]; copy[i] = { ...copy[i], reps: e.target.value }; setItems(copy)
-              }} />
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>
-            </div>
-          )
-        })}
+      <div id="rut-items" className="reorder-list">
+        {items.map((it, i) => (
+          <RutinaItem key={i} it={it} i={i} items={items} setItems={setItems} ejercicios={data.ejercicios} />
+        ))}
       </div>
 
       <div className="form-row" style={{ marginTop: 10 }}>

@@ -883,3 +883,44 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
   gap: 4px !important;
   white-space: nowrap;
 }
+
+/* ---------- Reorder (drag & drop) ---------- */
+.drag-handle {
+  cursor: grab;
+  user-select: none;
+  color: var(--text-dim);
+  font-size: 14px;
+  letter-spacing: -2px;
+  padding: 4px 2px;
+  opacity: 0.45;
+  transition: opacity 0.15s;
+  touch-action: none;
+  flex-shrink: 0;
+}
+.drag-handle:hover { opacity: 0.8; }
+.drag-handle:active { cursor: grabbing; }
+
+.reorder-item {
+  position: relative;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+.reorder-item.dragging {
+  opacity: 0.92;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  z-index: 10;
+  background: var(--card);
+  border-color: var(--accent);
+}
+
+.reorder-placeholder {
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius);
+  background: rgba(79, 140, 255, 0.06);
+  margin-bottom: 12px;
+  pointer-events: none;
+}
+
+/* Hint visual en móvil */
+@media (max-width: 720px) {
+  .drag-handle { opacity: 0.55; font-size: 15px; padding: 6px 4px; }
+}

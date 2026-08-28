@@ -7,6 +7,7 @@ import {
 } from '../lib/util'
 import { getHistoricalBest, seriesSemana, statsEntrenamientoEjercicio } from '../lib/store'
 import { uid, descansoDefault } from '../lib/model'
+import { useReorder } from '../lib/useReorder'
 import Modal from '../components/Modal'
 import Srow from '../components/Srow'
 import EjercicioOptions from '../components/EjercicioOptions'
@@ -76,6 +77,15 @@ export default function Entrenamiento() {
 
   function quitarEjercicio(itemId) {
     setSesion(s => ({ ...s, items: s.items.filter(i => i.id !== itemId) }))
+  }
+
+  function reorderEjercicio(from, to) {
+    setSesion(s => {
+      const items = [...s.items]
+      const [moved] = items.splice(from, 1)
+      items.splice(to, 0, moved)
+      return { ...s, items }
+    })
   }
 
   async function confirmarAnadirEjercicio(payload) {
@@ -228,21 +238,25 @@ export default function Entrenamiento() {
         </div>
       </div>
 
-      {sesion.items.map(item => (
-        <ExerciseBlock
-          key={item.id}
-          item={item}
-          hist={hist}
-          entrenamientos={data.entrenamientos}
-          seriesSemanaSesion={seriesSemanaSesion}
-          onUpdate={updateSerie}
-          onAddSerie={anadirSerie}
-          onRemoveSerie={quitarSerie}
-          onRemoveEjercicio={quitarEjercicio}
-          onSeriesChecked={onSeriesChecked}
-          onUpdateDescanso={updateDescanso}
-        />
-      ))}
+      <div className="reorder-list">
+        {sesion.items.map((item, idx) => (
+          <ExerciseBlock
+            key={item.id}
+            item={item}
+            reorderIndex={idx}
+            onReorder={reorderEjercicio}
+            hist={hist}
+            entrenamientos={data.entrenamientos}
+            seriesSemanaSesion={seriesSemanaSesion}
+            onUpdate={updateSerie}
+            onAddSerie={anadirSerie}
+            onRemoveSerie={quitarSerie}
+            onRemoveEjercicio={quitarEjercicio}
+            onSeriesChecked={onSeriesChecked}
+            onUpdateDescanso={updateDescanso}
+          />
+        ))}
+      </div>
 
       <div className="card" style={{ display: "flex", gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }}>
         <button className="btn btn-ghost" onClick={cancelarSesion}>Descartar</button>
@@ -322,7 +336,7 @@ function StartForm({ rutinas, onStart }) {
   )
 }
 
-function ExerciseBlock({ item, hist, entrenamientos, seriesSemanaSesion, onUpdate, onAddSerie, onRemoveSerie, onRemoveEjercicio, onSeriesChecked, onUpdateDescanso }) {
+function ExerciseBlock({ item, reorderIndex, onReorder, hist, entrenamientos, seriesSemanaSesion, onUpdate, onAddSerie, onRemoveSerie, onRemoveEjercicio, onSeriesChecked, onUpdateDescanso }) {
   const cardio = esCardio(item.tipo)
   const ultimosPesos = ultimosValores(entrenamientos, item.ejercicioId, item.nombre, "peso")
   const ultimosReps = ultimosValores(entrenamientos, item.ejercicioId, item.nombre, "reps")
@@ -330,6 +344,8 @@ function ExerciseBlock({ item, hist, entrenamientos, seriesSemanaSesion, onUpdat
   const seriesSem = seriesSemanaSesion(item.grupo)
   const mevOk = mev !== null && seriesSem >= mev
   const [showRestConfig, setShowRestConfig] = useState(false)
+
+  const { onPointerDown } = useReorder(reorderIndex, onReorder)
 
   const key = item.ejercicioId || item.nombre
   const best1RM = cardio ? 0 : num(hist[key]?.mejor1RM)
@@ -355,8 +371,9 @@ function ExerciseBlock({ item, hist, entrenamientos, seriesSemanaSesion, onUpdat
   }
 
   return (
-    <div className="exercise-block" data-item={item.id}>
+    <div className="exercise-block reorder-item" data-item={item.id}>
       <div className="ex-head">
+        <span className="drag-handle" onPointerDown={onPointerDown}>⋮⋮</span>
         <h4>
           {cardio ? "🏃" : "🏋️"} {escapeHtml(item.nombre)}
           {item.grupo ? <span className="badge badge-dim">{escapeHtml(parteById(item.grupo).nombre)}</span> : ""}
