@@ -207,15 +207,17 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
 
 /* ---------- Calendar ---------- */
 .cal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-  gap: 10px;
-  flex-wrap: wrap;
+  text-align: center;
+  margin-bottom: 8px;
 }
 .cal-head h2 { font-size: 20px; }
-.cal-nav { display: flex; gap: 8px; align-items: center; }
+.cal-nav {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
 
 .cal-grid {
   display: grid;
@@ -248,7 +250,7 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
   position: relative;
 }
 .cal-day:hover { border-color: var(--accent); }
-.cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
+.cal-day.empty { background: transparent; border-color: transparent; cursor: default; min-height: 0; aspect-ratio: auto; }
 .cal-day.today { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(79, 140, 255, 0.25); }
 .cal-day.other-month { color: #4b5264; }
 .cal-day.workout { background: linear-gradient(145deg, #1d3a6b, #16294d); border-color: var(--accent); }
@@ -923,4 +925,18 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
 /* Hint visual en móvil */
 @media (max-width: 720px) {
   .drag-handle { opacity: 0.55; font-size: 15px; padding: 6px 4px; }
+}
+
+/* ---------- Sugerencia de peso ---------- */
+.srow-hint-btn {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(79, 140, 255, 0.14);
+  color: var(--accent);
+  border: 1px solid rgba(79, 140, 255, 0.35);
+  white-space: nowrap;
+  cursor: help;
+  flex-shrink: 0;
 }

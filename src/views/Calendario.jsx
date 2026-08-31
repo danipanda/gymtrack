@@ -37,11 +37,11 @@ export default function Calendario() {
     <>
       <div className="cal-head">
         <h2>📅 {monthLabel(mk)}</h2>
-        <div className="cal-nav">
-          <button className="btn btn-ghost btn-sm" onClick={() => mover(-1)}>◀ Anterior</button>
-          <button className="btn btn-ghost btn-sm" onClick={irHoy}>Hoy</button>
-          <button className="btn btn-ghost btn-sm" onClick={() => mover(1)}>Siguiente ▶</button>
-        </div>
+      </div>
+      <div className="cal-nav">
+        <button className="btn btn-ghost btn-sm" onClick={() => mover(-1)}>◀ Anterior</button>
+        <button className="btn btn-ghost btn-sm" onClick={irHoy}>Hoy</button>
+        <button className="btn btn-ghost btn-sm" onClick={() => mover(1)}>Siguiente ▶</button>
       </div>
 
       <div className="card" style={{ padding: 14 }}>
@@ -107,6 +107,10 @@ function Grid({ mk, onDay }) {
       </div>
     )
   }
+
+  const totalCeldas = celdas.length
+  const trailing = (7 - (totalCeldas % 7)) % 7
+  for (let i = 0; i < trailing; i++) celdas.push(<div key={"t" + i} className="cal-day empty" />)
 
   return <div className="cal-grid">{celdas}</div>
 }

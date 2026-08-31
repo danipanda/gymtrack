@@ -153,7 +153,7 @@ function RutinaEditor({ rutina, onClose, onSave }) {
         </div>
         <div className="field" style={{ flex: "0 0 90px" }}><label>Series</label><input type="number" value={nuevoSeries} min="1" onChange={(e) => setNuevoSeries(e.target.value)} /></div>
         <div className="field" style={{ flex: "0 0 90px" }}><label>Reps</label><input type="number" value={nuevoReps} min="1" onChange={(e) => setNuevoReps(e.target.value)} /></div>
-        <div className="field" style={{ flex: "0 0 auto" }}><label>&nbsp;</label><button className="btn btn-ghost" onClick={anadir}>+ Añadir</button></div>
+        <div className="field" style={{ flex: "0 0 auto" }}><label>&nbsp;</label><button className="btn btn-primary" onClick={anadir}>+ Añadir</button></div>
       </div>
 
       <div className="modal-actions">

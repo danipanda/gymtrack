@@ -404,6 +404,7 @@ function ExerciseBlock({ item, reorderIndex, onReorder, hist, entrenamientos, se
             cardio={cardio}
             prevPeso={ultimosPesos?.[i]}
             prevReps={ultimosReps?.[i]}
+            best1RM={best1RM}
             onInput={handleInputSerie}
             onRpe={handleRpeSerie}
             onRemove={onRemoveSerie}

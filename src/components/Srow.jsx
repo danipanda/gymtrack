@@ -7,7 +7,7 @@ const DEL_W = 90
 
 export default function Srow({
   itemId, idx, ser, cardio,
-  prevPeso, prevReps,
+  prevPeso, prevReps, best1RM,
   onInput, onRpe, onRemove
 }) {
   const contentRef = useRef(null)
@@ -23,6 +23,15 @@ export default function Srow({
   const rpeVal = num(ser.rpe)
   const done = rpeVal >= 5
   const prevText = prevPesoRaw > 0 ? num(prevPesoRaw).toLocaleString("es-ES", { maximumFractionDigits: 1 }) : ""
+
+  const repTarget = num(displayReps)
+  const suggestedPeso = !cardio && best1RM > 0 && repTarget > 0
+    ? (repTarget >= 8 && repTarget <= 12
+        ? Math.round(best1RM * 0.7 * 2) / 2
+        : repTarget < 8
+          ? Math.round(best1RM * 0.8 * 2) / 2
+          : 0)
+    : 0
 
   function isDesktop() {
     return window.matchMedia("(min-width: 721px)").matches
@@ -113,6 +122,11 @@ export default function Srow({
             />
             <span className="srow-unit">{cardio ? "⏱" : "kg"}</span>
           </label>
+          {suggestedPeso > 0 && (ser.peso === "" || ser.peso == null) && (
+            <span className="srow-hint-btn" title={`Sugerencia: ${repTarget}×@${suggestedPeso}kg`}>
+              💡{suggestedPeso}
+            </span>
+          )}
           <label className="srow-in">
             <input
               type="number" min="0" step="1" value={displayReps} placeholder="0"
