@@ -78,7 +78,7 @@ export default function Rutinas() {
   )
 }
 
-function RutinaItem({ it, i, setItems, ejercicios }) {
+function RutinaItem({ it, i, setItems, ejercicios, compact, onMoveUp, onMoveDown, total }) {
   const ej = ejercicios.find(e => e.id === it.ejercicioId)
   const onReorder = (from, to) => {
     setItems(prev => {
@@ -89,6 +89,21 @@ function RutinaItem({ it, i, setItems, ejercicios }) {
     })
   }
   const { onPointerDown } = useReorder(i, onReorder)
+
+  if (compact) {
+    return (
+      <div className="reorder-item reorder-compact" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, padding: "6px 8px", background: "var(--bg-soft)", borderRadius: 8, border: "1px solid var(--border)", cursor: "grab" }}>
+        <span className="reorder-arrows">
+          <button type="button" className="reorder-arrow" disabled={i === 0} onClick={() => onMoveUp(i)} aria-label="Mover arriba">▲</button>
+          <button type="button" className="reorder-arrow" disabled={i === total - 1} onClick={() => onMoveDown(i)} aria-label="Mover abajo">▼</button>
+        </span>
+        <span className="reorder-idx">{i + 1}</span>
+        <span className="drag-handle" role="button" aria-label="Arrastrar para reordenar" onPointerDown={onPointerDown}>⋮⋮</span>
+        <span style={{ flex: 1, fontWeight: 600, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{escapeHtml(ej?.nombre || "¿?")}</span>
+      </div>
+    )
+  }
+
   return (
     <div className="reorder-item" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, padding: 8, background: "var(--bg-soft)", borderRadius: 8, border: "1px solid var(--border)" }}>
       <span className="drag-handle" role="button" aria-label="Arrastrar para reordenar" onPointerDown={onPointerDown}>⋮⋮</span>
@@ -113,11 +128,20 @@ function RutinaEditor({ rutina, onClose, onSave }) {
   const [nuevoEj, setNuevoEj] = useState("")
   const [nuevoSeries, setNuevoSeries] = useState(3)
   const [nuevoReps, setNuevoReps] = useState(10)
+  const [reorderMode, setReorderMode] = useState(false)
 
   function anadir() {
     if (!nuevoEj) { toast("Selecciona un ejercicio."); return }
     setItems(prev => [...prev, { ejercicioId: nuevoEj, series: num(nuevoSeries) || 3, reps: num(nuevoReps) || 10, _key: uid() }])
     setNuevoEj("")
+  }
+
+  function moveUp(idx) {
+    if (idx <= 0) return
+    setItems(prev => { const c = [...prev]; [c[idx - 1], c[idx]] = [c[idx], c[idx - 1]]; return c })
+  }
+  function moveDown(idx) {
+    setItems(prev => { if (idx >= prev.length - 1) return prev; const c = [...prev]; [c[idx], c[idx + 1]] = [c[idx + 1], c[idx]]; return c })
   }
 
   function guardar() {
@@ -140,9 +164,27 @@ function RutinaEditor({ rutina, onClose, onSave }) {
         </div>
       </div>
 
-      <div id="rut-items" className="reorder-list">
+      {items.length >= 2 && (
+        <div className="flex-between" style={{ marginBottom: 8 }}>
+          <span className="muted" style={{ fontSize: 12 }}>{items.length} ejercicios</span>
+          <button className={"btn btn-sm " + (reorderMode ? "btn-primary" : "btn-ghost")} onClick={() => setReorderMode(!reorderMode)}>
+            {reorderMode ? "✓ Listo" : "🔀 Reordenar"}
+          </button>
+        </div>
+      )}
+
+      <div id="rut-items" className={"reorder-list" + (reorderMode ? " reorder-active" : "")}>
         {items.map((it, i) => (
-          <RutinaItem key={it._key} it={it} i={i} setItems={setItems} ejercicios={data.ejercicios} />
+          <RutinaItem
+            key={it._key}
+            it={it} i={i}
+            setItems={setItems}
+            ejercicios={data.ejercicios}
+            compact={reorderMode}
+            onMoveUp={moveUp}
+            onMoveDown={moveDown}
+            total={items.length}
+          />
         ))}
       </div>
 

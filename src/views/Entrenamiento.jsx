@@ -22,6 +22,7 @@ export default function Entrenamiento() {
   const [finish, setFinish] = useState(null) // { foto }
   const [recordsModal, setRecordsModal] = useState(null) // { estrellas }
   const [timer, setTimer] = useState(null) // { itemId, remaining, duration }
+  const [reorderMode, setReorderMode] = useState(false)
 
   const hist = sesion ? getHistoricalBest(data.entrenamientos, sesion.id) : {}
 
@@ -84,6 +85,23 @@ export default function Entrenamiento() {
       const items = [...s.items]
       const [moved] = items.splice(from, 1)
       items.splice(to, 0, moved)
+      return { ...s, items }
+    })
+  }
+
+  function moveEjercicioUp(idx) {
+    if (idx <= 0) return
+    setSesion(s => {
+      const items = [...s.items]
+      ;[items[idx - 1], items[idx]] = [items[idx], items[idx - 1]]
+      return { ...s, items }
+    })
+  }
+  function moveEjercicioDown(idx) {
+    setSesion(s => {
+      if (idx >= s.items.length - 1) return s
+      const items = [...s.items]
+      ;[items[idx], items[idx + 1]] = [items[idx + 1], items[idx]]
       return { ...s, items }
     })
   }
@@ -233,18 +251,27 @@ export default function Entrenamiento() {
           </p>
         </div>
         <div className="flex-between" style={{ gap: 8 }}>
+          {sesion.items.length >= 2 && (
+            <button className={"btn btn-sm " + (reorderMode ? "btn-primary" : "btn-ghost")} onClick={() => setReorderMode(!reorderMode)}>
+              {reorderMode ? "✓ Listo" : "🔀 Reordenar"}
+            </button>
+          )}
           <button className="btn btn-ghost" onClick={() => setShowAdd(true)}>+ Ejercicio</button>
           <button className="btn btn-success" onClick={abrirFinalizar}>Finalizar ✓</button>
         </div>
       </div>
 
-      <div className="reorder-list">
+      <div className={"reorder-list" + (reorderMode ? " reorder-active" : "")}>
         {sesion.items.map((item, idx) => (
           <ExerciseBlock
             key={item.id}
             item={item}
             reorderIndex={idx}
             onReorder={reorderEjercicio}
+            compact={reorderMode}
+            onMoveUp={moveEjercicioUp}
+            onMoveDown={moveEjercicioDown}
+            total={sesion.items.length}
             hist={hist}
             entrenamientos={data.entrenamientos}
             seriesSemanaSesion={seriesSemanaSesion}
@@ -336,7 +363,7 @@ function StartForm({ rutinas, onStart }) {
   )
 }
 
-function ExerciseBlock({ item, reorderIndex, onReorder, hist, entrenamientos, seriesSemanaSesion, onUpdate, onAddSerie, onRemoveSerie, onRemoveEjercicio, onSeriesChecked, onUpdateDescanso }) {
+function ExerciseBlock({ item, reorderIndex, onReorder, compact, onMoveUp, onMoveDown, total, hist, entrenamientos, seriesSemanaSesion, onUpdate, onAddSerie, onRemoveSerie, onRemoveEjercicio, onSeriesChecked, onUpdateDescanso }) {
   const cardio = esCardio(item.tipo)
   const ultimosPesos = ultimosValores(entrenamientos, item.ejercicioId, item.nombre, "peso")
   const ultimosReps = ultimosValores(entrenamientos, item.ejercicioId, item.nombre, "reps")
@@ -346,6 +373,23 @@ function ExerciseBlock({ item, reorderIndex, onReorder, hist, entrenamientos, se
   const [showRestConfig, setShowRestConfig] = useState(false)
 
   const { onPointerDown } = useReorder(reorderIndex, onReorder)
+
+  if (compact) {
+    return (
+      <div className="reorder-item reorder-compact" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, padding: "6px 8px", background: "var(--bg-soft)", borderRadius: 8, border: "1px solid var(--border)", cursor: "grab" }}>
+        <span className="reorder-arrows">
+          <button type="button" className="reorder-arrow" disabled={reorderIndex === 0} onClick={() => onMoveUp(reorderIndex)} aria-label="Mover arriba">▲</button>
+          <button type="button" className="reorder-arrow" disabled={reorderIndex === total - 1} onClick={() => onMoveDown(reorderIndex)} aria-label="Mover abajo">▼</button>
+        </span>
+        <span className="reorder-idx">{reorderIndex + 1}</span>
+        <span className="drag-handle" role="button" aria-label="Arrastrar para reordenar" onPointerDown={onPointerDown}>⋮⋮</span>
+        <span style={{ flex: 1, fontWeight: 600, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {cardio ? "🏃" : "🏋️"} {escapeHtml(item.nombre)}
+          {item.grupo ? <span className="badge badge-dim" style={{ marginLeft: 6, fontSize: 10 }}>{escapeHtml(parteById(item.grupo).nombre)}</span> : ""}
+        </span>
+      </div>
+    )
+  }
 
   const key = item.ejercicioId || item.nombre
   const best1RM = cardio ? 0 : num(hist[key]?.mejor1RM)
