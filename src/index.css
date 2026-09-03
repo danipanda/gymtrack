@@ -659,19 +659,19 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
     align-items: center;
     justify-content: center;
     gap: 3px;
-    min-height: 48px;
-    padding: 6px 2px;
+    min-height: 56px;
+    padding: 8px 2px;
     border: none;
     border-radius: 10px;
     background: transparent;
     color: var(--text-dim);
-    font-size: 10.5px;
+    font-size: 11.5px;
     font-weight: 600;
     white-space: nowrap;
   }
   .nav-btn:hover { color: var(--text-dim); border-color: transparent; }
   .nav-btn.active { background: var(--bg-soft); color: var(--accent); }
-  .nav-icon { display: block; font-size: 18px; line-height: 1; }
+  .nav-icon { display: block; font-size: 22px; line-height: 1; }
 
   .app-main { padding: 14px 14px 96px; }
 
@@ -689,7 +689,8 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
   /* Calendario compacto para que quepa entero (p.ej. Pixel 9: 412px) */
   .cal-grid { gap: 3px; }
   .cal-day { aspect-ratio: auto; min-height: 0; height: 36px; font-size: 12px; border-radius: 8px; gap: 1px; }
-  .cal-dow { font-size: 9.5px; padding: 2px 0; }
+  .cal-day.empty { height: 0; min-height: 0; border: none; padding: 0; }
+  .cal-dow { font-size: 9px; padding: 2px 0; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cal-day .cal-dot { width: 5px; height: 5px; }
   .cal-day .cal-count { font-size: 9px; }
   .cal-head { margin-bottom: 10px; }
@@ -930,27 +931,49 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
   display: none;
 }
 .reorder-compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  padding: 8px 10px;
+  background: var(--bg-soft);
+  border-radius: 8px;
+  border: 1px solid var(--border);
   animation: fadeIn 0.15s ease;
+}
+.reorder-name {
+  flex: 1;
+  font-weight: 600;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .reorder-arrows {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 2px;
   flex-shrink: 0;
 }
 .reorder-arrow {
-  background: none;
-  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card);
+  border: 1px solid var(--border);
   color: var(--text-dim);
-  font-size: 10px;
+  font-size: 14px;
   line-height: 1;
-  padding: 1px 3px;
+  width: 32px;
+  height: 28px;
+  padding: 0;
   cursor: pointer;
-  border-radius: 4px;
-  transition: color 0.15s, background 0.15s;
+  border-radius: 6px;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
 }
-.reorder-arrow:hover:not(:disabled) { color: var(--accent); background: rgba(79, 140, 255, 0.1); }
+.reorder-arrow:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); background: rgba(79, 140, 255, 0.1); }
 .reorder-arrow:disabled { opacity: 0.25; cursor: default; }
 
 .reorder-idx {
@@ -965,6 +988,8 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
 /* Hint visual en móvil */
 @media (max-width: 720px) {
   .drag-handle { opacity: 0.55; font-size: 15px; padding: 6px 4px; }
+  .reorder-arrow { width: 36px; height: 32px; font-size: 16px; }
+  .reorder-compact { padding: 10px 10px; }
 }
 
 /* ---------- Sugerencia de peso ---------- */

@@ -99,8 +99,8 @@ try {
   })
   check("Botones de navegación visibles", navBefore.navVisible)
 
-  // Navigate to different month
-  await clickText(page, "Siguiente")
+  // Navigate to previous month (future months are blocked)
+  await clickText(page, "Anterior")
   await sleep(300)
   const navAfter = await page.evaluate(() => {
     const h2 = document.querySelector(".cal-head h2")

@@ -1,14 +1,31 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useData } from '../context/DataContext'
-import { escapeHtml, esCardio, formatNum } from '../lib/util'
+import { escapeHtml, esCardio, formatNum, monthKey } from '../lib/util'
 import { ejerciciosConFrecuencia, statsEntrenamientoEjercicio } from '../lib/store'
 import LineChart from '../components/charts/LineChart'
 
 const FRECUENTE_MIN = 10
 
+const RANGOS = [
+  { value: "1m", label: "Último mes" },
+  { value: "3m", label: "Últimos 3 meses" },
+  { value: "all", label: "Todo el historial" }
+]
+
+function filtroRango(entrenamientos, rango) {
+  if (rango === "all") return entrenamientos
+  const now = new Date()
+  const cutoff = new Date(now.getFullYear(), now.getMonth() - (rango === "3m" ? 3 : 1), 1)
+  const mkCutoff = monthKey(cutoff)
+  return entrenamientos.filter(e => e.fecha >= mkCutoff)
+}
+
 export default function Progreso() {
   const { data, records } = useData()
-  const conDatos = ejerciciosConFrecuencia(data.entrenamientos)
+  const [rango, setRango] = useState("all")
+
+  const entrenamientosFiltrados = useMemo(() => filtroRango(data.entrenamientos, rango), [data.entrenamientos, rango])
+  const conDatos = useMemo(() => ejerciciosConFrecuencia(entrenamientosFiltrados), [entrenamientosFiltrados])
 
   const [ejercicioSel, setEjercicioSel] = useState(null)
   const [metrica, setMetrica] = useState("1RM")
@@ -23,15 +40,17 @@ export default function Progreso() {
     )
   }
 
-  let sel = ejercicioSel && conDatos.some(e => e.key === ejercicioSel) ? ejercicioSel : conDatos[0].key
+  let sel = ejercicioSel && conDatos.some(e => e.key === ejercicioSel) ? ejercicioSel : conDatos[0]?.key || null
   const ejActual = conDatos.find(e => e.key === sel)
   let met = metrica
   if (esCardio(ejActual?.tipo) && met === "1RM") met = "volumen"
   const esCardioEj = esCardio(ejActual?.tipo)
   const esFrecuente = ejActual?.sesiones >= FRECUENTE_MIN
 
-  const puntos = seriesDatos(data.entrenamientos, sel, met)
+  const puntos = sel ? seriesDatos(entrenamientosFiltrados, sel, met) : []
   const titulo = esCardioEj ? "Tiempo total (min)" : (met === "1RM" ? "1RM estimado (kg)" : met === "reps" ? "Repeticiones totales" : met === "repsSerie" ? "Repeticiones por serie" : "Volumen (kg)")
+
+  const rangoLabel = RANGOS.find(r => r.value === rango)?.label || "Todo"
 
   return (
     <>
@@ -41,8 +60,18 @@ export default function Progreso() {
       <div className="card">
         <div className="form-row">
           <div className="field">
+            <label>Período</label>
+            <div className="btn-row" style={{ gap: 6 }}>
+              {RANGOS.map(r => (
+                <button key={r.value} className={"btn btn-sm " + (rango === r.value ? "btn-primary" : "btn-ghost")} onClick={() => setRango(r.value)}>{r.label}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="form-row">
+          <div className="field">
             <label>Ejercicio</label>
-            <select value={sel} onChange={(e) => setEjercicioSel(e.target.value)}>
+            <select value={sel || ""} onChange={(e) => setEjercicioSel(e.target.value)}>
               {conDatos.map(e => (
                 <option key={e.key} value={e.key}>{escapeHtml(e.nombre)}{e.sesiones >= FRECUENTE_MIN ? " 🔥" : ""}{esCardio(e.tipo) ? " ⏱" : ""}</option>
               ))}
@@ -59,7 +88,7 @@ export default function Progreso() {
           </div>
         </div>
         <div className="chart-wrap">
-          {puntos.length ? <LineChart puntos={puntos} nombre={ejActual.nombre} titulo={titulo} frecuente={esFrecuente} /> : <div className="empty">Sin datos para este ejercicio.</div>}
+          {puntos.length ? <LineChart puntos={puntos} nombre={ejActual?.nombre || ""} titulo={titulo} frecuente={esFrecuente} /> : <div className="empty">Sin datos para este ejercicio{rango !== "all" ? ` en ${rangoLabel.toLowerCase()}` : ""}.</div>}
         </div>
       </div>
 

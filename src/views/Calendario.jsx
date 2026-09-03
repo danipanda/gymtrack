@@ -7,6 +7,8 @@ import { statsMes, volumenPartesMes, statsEntrenamientoEjercicio } from '../lib/
 import Heptagon from '../components/charts/Heptagon'
 import EntrenamientoDetail from '../components/EntrenamientoDetail'
 
+const mesActual = monthKey(new Date())
+
 export default function Calendario() {
   const { data } = useData()
   const [cursor, setCursor] = useState(() => new Date())
@@ -15,9 +17,13 @@ export default function Calendario() {
   const detalleRef = useRef(null)
 
   const mk = monthKey(cursor)
+  const esMesActual = mk === mesActual
+  const esFuturo = mk > mesActual
 
   function mover(dir) {
-    setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1))
+    const next = new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1)
+    if (monthKey(next) > mesActual) return
+    setCursor(next)
     setDiaDetalle(null)
   }
 
@@ -41,7 +47,7 @@ export default function Calendario() {
       <div className="cal-nav">
         <button className="btn btn-ghost btn-sm" onClick={() => mover(-1)}>◀ Anterior</button>
         <button className="btn btn-ghost btn-sm" onClick={irHoy}>Hoy</button>
-        <button className="btn btn-ghost btn-sm" onClick={() => mover(1)}>Siguiente ▶</button>
+        <button className="btn btn-ghost btn-sm" disabled={esMesActual} onClick={() => mover(1)}>Siguiente ▶</button>
       </div>
 
       <div className="card" style={{ padding: 14 }}>

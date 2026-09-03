@@ -92,14 +92,14 @@ function RutinaItem({ it, i, setItems, ejercicios, compact, onMoveUp, onMoveDown
 
   if (compact) {
     return (
-      <div className="reorder-item reorder-compact" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, padding: "6px 8px", background: "var(--bg-soft)", borderRadius: 8, border: "1px solid var(--border)", cursor: "grab" }}>
+      <div className="reorder-item reorder-compact">
+        <span className="reorder-idx">{i + 1}</span>
+        <span className="drag-handle" role="button" aria-label="Arrastrar para reordenar" onPointerDown={onPointerDown}>⋮⋮</span>
+        <span className="reorder-name">{escapeHtml(ej?.nombre || "¿?")}</span>
         <span className="reorder-arrows">
           <button type="button" className="reorder-arrow" disabled={i === 0} onClick={() => onMoveUp(i)} aria-label="Mover arriba">▲</button>
           <button type="button" className="reorder-arrow" disabled={i === total - 1} onClick={() => onMoveDown(i)} aria-label="Mover abajo">▼</button>
         </span>
-        <span className="reorder-idx">{i + 1}</span>
-        <span className="drag-handle" role="button" aria-label="Arrastrar para reordenar" onPointerDown={onPointerDown}>⋮⋮</span>
-        <span style={{ flex: 1, fontWeight: 600, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{escapeHtml(ej?.nombre || "¿?")}</span>
       </div>
     )
   }

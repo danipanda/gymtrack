@@ -148,7 +148,7 @@ function check(name, ok, extra = "") {
   // Get initial order
   const orderBefore = await page.evaluate(() => {
     return [...document.querySelectorAll(".reorder-compact")].map(el => {
-      const name = el.querySelector("span[style*='font-weight']")
+      const name = el.querySelector(".reorder-name")
       return name?.textContent?.trim() || ""
     })
   })
@@ -180,7 +180,7 @@ function check(name, ok, extra = "") {
 
   const orderAfterDown = await page.evaluate(() => {
     return [...document.querySelectorAll(".reorder-compact")].map(el => {
-      const name = el.querySelector("span[style*='font-weight']")
+      const name = el.querySelector(".reorder-name")
       return name?.textContent?.trim() || ""
     })
   })
@@ -199,7 +199,7 @@ function check(name, ok, extra = "") {
 
   const orderAfterUp = await page.evaluate(() => {
     return [...document.querySelectorAll(".reorder-compact")].map(el => {
-      const name = el.querySelector("span[style*='font-weight']")
+      const name = el.querySelector(".reorder-name")
       return name?.textContent?.trim() || ""
     })
   })
@@ -307,7 +307,7 @@ function check(name, ok, extra = "") {
   // Verify exercise names visible in compact mode
   const sessionNames = await page.evaluate(() => {
     return [...document.querySelectorAll(".reorder-compact")].map(el => {
-      const name = el.querySelector("span[style*='font-weight']")
+      const name = el.querySelector(".reorder-name")
       return name?.textContent?.trim() || ""
     })
   })
@@ -323,7 +323,7 @@ function check(name, ok, extra = "") {
 
   const sessionAfter = await page.evaluate(() => {
     return [...document.querySelectorAll(".reorder-compact")].map(el => {
-      const name = el.querySelector("span[style*='font-weight']")
+      const name = el.querySelector(".reorder-name")
       return name?.textContent?.trim() || ""
     })
   })
