@@ -18,13 +18,11 @@ export default function Srow({
   const prevRepsRaw = num(prevReps)
   const defPeso = (ser.peso === "" || ser.peso == null) && prevPesoRaw > 0 ? prevPesoRaw : ""
   const defReps = (ser.reps === "" || ser.reps == null) && prevRepsRaw > 0 ? prevRepsRaw : ""
-  const displayPeso = (ser.peso === "" || ser.peso == null) ? defPeso : ser.peso
-  const displayReps = (ser.reps === "" || ser.reps == null) ? defReps : ser.reps
   const rpeVal = num(ser.rpe)
   const done = rpeVal >= 5
   const prevText = prevPesoRaw > 0 ? num(prevPesoRaw).toLocaleString("es-ES", { maximumFractionDigits: 1 }) : ""
 
-  const repTarget = num(displayReps)
+  const repTarget = num(ser.reps)
   const suggestedPeso = !cardio && best1RM > 0 && repTarget > 0
     ? (repTarget >= 8 && repTarget <= 12
         ? Math.round(best1RM * 0.7 * 2) / 2
@@ -35,18 +33,6 @@ export default function Srow({
 
   function isDesktop() {
     return window.matchMedia("(min-width: 721px)").matches
-  }
-
-  function onFocus(campo) {
-    const def = campo === "peso" ? defPeso : defReps
-    const disp = campo === "peso" ? displayPeso : displayReps
-    if (def !== "" && String(disp) === String(def)) {
-      onInput(itemId, idx, campo, "")
-    }
-  }
-
-  function onBlur(campo) {
-    // No restoring defaults — let the field stay empty if user cleared it
   }
 
   function onTouchStart(e) {
@@ -111,10 +97,8 @@ export default function Srow({
           <span className="srow-num">{idx + 1}{prevText ? <span className="rec-peso">↑{prevText}</span> : ""}</span>
           <label className="srow-in">
             <input
-              type="number" min="0" step="0.5" value={displayPeso} placeholder="0"
-              onFocus={() => onFocus("peso")}
+              type="number" min="0" step="0.5" value={ser.peso ?? ""} placeholder={defPeso || "0"}
               onChange={(e) => onInput(itemId, idx, "peso", e.target.value)}
-              onBlur={() => onBlur("peso")}
             />
             <span className="srow-unit">{cardio ? "⏱" : "kg"}</span>
           </label>
@@ -125,10 +109,8 @@ export default function Srow({
           )}
           <label className="srow-in">
             <input
-              type="number" min="0" step="1" value={displayReps} placeholder="0"
-              onFocus={() => onFocus("reps")}
+              type="number" min="0" step="1" value={ser.reps ?? ""} placeholder={defReps || "0"}
               onChange={(e) => onInput(itemId, idx, "reps", e.target.value)}
-              onBlur={() => onBlur("reps")}
             />
             <span className="srow-unit">reps</span>
           </label>
