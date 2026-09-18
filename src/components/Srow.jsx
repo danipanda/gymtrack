@@ -46,11 +46,7 @@ export default function Srow({
   }
 
   function onBlur(campo) {
-    const def = campo === "peso" ? defPeso : defReps
-    const val = campo === "peso" ? displayPeso : displayReps
-    if (val === "" && def !== "") {
-      onInput(itemId, idx, campo, def)
-    }
+    // No restoring defaults — let the field stay empty if user cleared it
   }
 
   function onTouchStart(e) {
