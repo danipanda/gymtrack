@@ -66,7 +66,7 @@ export default function Calendario() {
       </div>
 
       <div className="card">
-        <h3>💪 Volumen por parte corporal — {monthLabel(mk)}</h3>
+        <h3>💪 Series por parte corporal — {monthLabel(mk)}</h3>
         <Partes mk={mk} />
       </div>
 
@@ -184,10 +184,10 @@ function Partes({ mk }) {
   const { data } = useData()
   const total = volumenPartesMes(data.entrenamientos, mk)
   const prev = volumenPartesMes(data.entrenamientos, prevMonthKey(mk))
-  const conDatos = Object.values(total).some(v => v > 0)
+  const conDatos = Object.values(total).some(v => v.series > 0)
 
   if (!conDatos) {
-    return <div className="empty"><span className="big">💪</span>Sin volumen registrado este mes.</div>
+    return <div className="empty"><span className="big">💪</span>Sin series registradas este mes.</div>
   }
   return <Heptagon total={total} prev={prev} />
 }

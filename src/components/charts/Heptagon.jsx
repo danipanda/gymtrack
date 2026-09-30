@@ -1,27 +1,33 @@
-import { PARTES, escapeHtml, formatNum, unidadDe } from '../../lib/util'
+import { PARTES, escapeHtml, formatNum } from '../../lib/util'
 
 const N = PARTES.length // 7
 const W = 580, H = 540
 const cx = W / 2, cy = H / 2 - 4
 const R = 168, labelR = R + 34
-const CAP_CARDIO_MIN = 600 // 10 h = 600 min
+const CAP_CARDIO_SERIES = 80 // tope cardio: 80 series/mes
 
 const ang = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / N
 const px = (i, r) => cx + r * Math.cos(ang(i))
 const py = (i, r) => cy + r * Math.sin(ang(i))
 
-/* Heptágono de volumen por parte corporal */
+function fmtVolumen(v, id) {
+  if (!v) return "0"
+  if (id === "cardio") return `${formatNum(v)} min`
+  return `${formatNum(v)} kg`
+}
+
+/* Heptágono de series por parte corporal (eje = nº de series) */
 export default function Heptagon({ total, prev }) {
   const partesFuerza = PARTES.filter(p => p.id !== "cardio")
-  const maxFuerza = Math.max(...partesFuerza.map(p => total[p.id] || 0), 1)
-  const cardioMes = total.cardio || 0
-  const sobreMax = cardioMes > CAP_CARDIO_MIN
+  const maxFuerza = Math.max(...partesFuerza.map(p => total[p.id]?.series || 0), 1)
+  const cardioSeries = total.cardio?.series || 0
+  const sobreMax = cardioSeries > CAP_CARDIO_SERIES
 
   const ratioDe = (p) => p.id === "cardio"
-    ? Math.min(cardioMes / CAP_CARDIO_MIN, 1)
-    : (total[p.id] || 0) / maxFuerza
+    ? Math.min(cardioSeries / CAP_CARDIO_SERIES, 1)
+    : (total[p.id]?.series || 0) / maxFuerza
 
-  const tienePrev = prev && PARTES.some(p => (prev[p.id] || 0) > 0)
+  const tienePrev = prev && PARTES.some(p => (prev[p.id]?.series || 0) > 0)
 
   const grid = []
   ;[0.25, 0.5, 0.75, 1].forEach(l => {
@@ -45,8 +51,8 @@ export default function Heptagon({ total, prev }) {
   if (tienePrev) {
     PARTES.forEach((p, i) => {
       const r = (p.id === "cardio"
-        ? Math.min((prev[p.id] || 0) / CAP_CARDIO_MIN, 1)
-        : (prev[p.id] || 0) / maxFuerza) * R
+        ? Math.min((prev[p.id]?.series || 0) / CAP_CARDIO_SERIES, 1)
+        : (prev[p.id]?.series || 0) / maxFuerza) * R
       prevPts.push(`${px(i, r).toFixed(1)},${py(i, r).toFixed(1)}`)
     })
   }
@@ -63,11 +69,12 @@ export default function Heptagon({ total, prev }) {
     const cosA = Math.cos(ang(i)), sinA = Math.sin(ang(i))
     const anchor = cosA < -0.2 ? "end" : cosA > 0.2 ? "start" : "middle"
     const dy = sinA < -0.2 ? -6 : sinA > 0.2 ? 22 : 10
-    const v = total[p.id] || 0
-    const textoValor = p.id === "cardio"
-      ? (v ? `${formatNum(v)} min · ${Math.round((v / CAP_CARDIO_MIN) * 100)}%` : "—")
-      : (v ? formatNum(v) + " " + unidadDe("fuerza") : "—")
-    const colorValor = p.id === "cardio" && sobreMax ? "#f59e0b" : (v ? "#22d3a7" : "#5a6376")
+    const ser = total[p.id]?.series || 0
+    const vol = total[p.id]?.volumen || 0
+    const textoValor = ser
+      ? `${ser} series - ${fmtVolumen(vol, p.id)}`
+      : "—"
+    const colorValor = p.id === "cardio" && sobreMax ? "#f59e0b" : (ser ? "#22d3a7" : "#5a6376")
     labels.push(
       <g key={"lab" + i}>
         <text x={LX.toFixed(1)} y={(LY + dy).toFixed(1)} fill="#e8ecf4" fontSize="12.5" fontWeight="700" textAnchor={anchor}>{p.icono} {escapeHtml(p.nombre)}</text>
@@ -90,12 +97,12 @@ export default function Heptagon({ total, prev }) {
         </svg>
       </div>
       <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>
-        Volumen = peso × repeticiones (cardio en minutos). Fuerza relativa al máximo del mes; cardio: 100% del eje = 600 min.
+        Eje = nº de series del mes. Etiqueta: series - volumen (fuerza en kg, cardio en min). Fuerza relativa al máximo del mes; cardio: 100% del eje = 80 series.
         {tienePrev ? " El polígono gris punteado es el mes anterior." : ""}
       </p>
       {sobreMax && (
         <p className="muted" style={{ fontSize: 12.5, marginTop: 6, color: "#f59e0b" }}>
-          ⚠ Superas el máximo recomendado de cardio (600 min = 10 h a la semana): {formatNum(cardioMes)} min este mes.
+          ⚠ Superas el máximo recomendado de cardio (80 series/mes): {cardioSeries} series este mes.
         </p>
       )}
     </>

@@ -88,17 +88,18 @@ export function ejerciciosConFrecuencia(entrenamientos) {
     b.sesiones - a.sesiones || a.nombre.localeCompare(b.nombre, "es"))
 }
 
-/* Volumen acumulado de cada parte corporal en un mes ('2026-08') */
+/* Series y volumen de cada parte corporal en un mes ('2026-08') */
 export function volumenPartesMes(entrenamientos, mk) {
   const total = {}
-  PARTES.forEach(p => total[p.id] = 0)
+  PARTES.forEach(p => total[p.id] = { series: 0, volumen: 0 })
   for (const ent of entrenamientos) {
     if (!ent.fecha.startsWith(mk)) continue
     for (const ex of ent.ejercicios) {
       const stats = statsEntrenamientoEjercicio(ent, ex)
       if (!stats) continue
       const parte = PARTES.some(p => p.id === ex.grupo) ? ex.grupo : "core"
-      total[parte] = (total[parte] || 0) + stats.volumen
+      total[parte].series += (ex.series || []).length
+      total[parte].volumen += stats.volumen
     }
   }
   return total
