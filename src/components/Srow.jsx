@@ -81,6 +81,12 @@ export default function Srow({
 
   function selectRpe(v) {
     setShowRpe(false)
+    if ((ser.peso === "" || ser.peso == null) && defPeso !== "") {
+      onInput(itemId, idx, "peso", String(defPeso))
+    }
+    if ((ser.reps === "" || ser.reps == null) && defReps !== "") {
+      onInput(itemId, idx, "reps", String(defReps))
+    }
     onRpe(itemId, idx, String(v))
   }
 
