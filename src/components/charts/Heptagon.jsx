@@ -4,7 +4,7 @@ const N = PARTES.length // 7
 const W = 580, H = 540
 const cx = W / 2, cy = H / 2 - 4
 const R = 168, labelR = R + 34
-const CAP_CARDIO_SERIES = 80 // tope cardio: 80 series/mes
+const CAP_CARDIO_SERIES = 12 // tope cardio: 12 series/mes
 
 const ang = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / N
 const px = (i, r) => cx + r * Math.cos(ang(i))
@@ -97,12 +97,12 @@ export default function Heptagon({ total, prev }) {
         </svg>
       </div>
       <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>
-        Eje = nº de series del mes. Etiqueta: series - volumen (fuerza en kg, cardio en min). Fuerza relativa al máximo del mes; cardio: 100% del eje = 80 series.
+        Eje = nº de series del mes. Etiqueta: series - volumen (fuerza en kg, cardio en min). Fuerza relativa al máximo del mes; cardio: 100% del eje = 12 series.
         {tienePrev ? " El polígono gris punteado es el mes anterior." : ""}
       </p>
       {sobreMax && (
         <p className="muted" style={{ fontSize: 12.5, marginTop: 6, color: "#f59e0b" }}>
-          ⚠ Superas el máximo recomendado de cardio (80 series/mes): {cardioSeries} series este mes.
+          ⚠ Superas el máximo recomendado de cardio (12 series/mes): {cardioSeries} series este mes.
         </p>
       )}
     </>
