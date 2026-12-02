@@ -88,21 +88,64 @@ export function ejerciciosConFrecuencia(entrenamientos) {
     b.sesiones - a.sesiones || a.nombre.localeCompare(b.nombre, "es"))
 }
 
-/* Series y volumen de cada parte corporal en un mes ('2026-08') */
-export function volumenPartesMes(entrenamientos, mk) {
+/* Series, volumen y ejercicios contabilizados por parte corporal para los
+   entrenamientos que cumplan `filtro(ent)`. */
+export function detallePartes(entrenamientos, filtro) {
   const total = {}
-  PARTES.forEach(p => total[p.id] = { series: 0, volumen: 0 })
+  const items = {}
+  PARTES.forEach(p => { total[p.id] = { series: 0, volumen: 0 }; items[p.id] = [] })
   for (const ent of entrenamientos) {
-    if (!ent.fecha.startsWith(mk)) continue
+    if (!filtro(ent)) continue
     for (const ex of ent.ejercicios) {
       const stats = statsEntrenamientoEjercicio(ent, ex)
       if (!stats) continue
       const parte = PARTES.some(p => p.id === ex.grupo) ? ex.grupo : "core"
-      total[parte].series += (ex.series || []).length
+      const series = (ex.series || []).length
+      total[parte].series += series
       total[parte].volumen += stats.volumen
+      items[parte].push({ fecha: ent.fecha, entId: ent.id, nombre: ex.nombre, tipo: ex.tipo || "fuerza", series, volumen: stats.volumen })
     }
   }
-  return total
+  for (const id in items) items[id].sort((a, b) => b.fecha.localeCompare(a.fecha))
+  return { total, items }
+}
+
+/* Series y volumen de cada parte corporal en un mes ('2026-08') */
+export function volumenPartesMes(entrenamientos, mk) {
+  return detallePartes(entrenamientos, ent => ent.fecha.startsWith(mk)).total
+}
+
+/* Detalle por parte corporal de un mes */
+export function detallePartesMes(entrenamientos, mk) {
+  return detallePartes(entrenamientos, ent => ent.fecha.startsWith(mk))
+}
+
+/* Detalle por parte corporal de la semana actual (lunes → domingo) */
+export function detallePartesSemana(entrenamientos) {
+  const { ini, fin } = semanaActual()
+  return { ini, fin, ...detallePartes(entrenamientos, ent => ent.fecha >= ini && ent.fecha < fin) }
+}
+
+/* ¿El entrenamiento incluye baile? */
+export function incluyeBaile(ent) {
+  return (ent.ejercicios || []).some(ex =>
+    ex.ejercicioId === "ex-baile" || /baile/i.test(ex.nombre || ""))
+}
+
+/* Construye una rutina (plantilla) a partir de un entrenamiento guardado.
+   Devuelve { items, omitidos } — omitidos = ejercicios que no están en el catálogo. */
+export function rutinaDesdeEntrenamiento(ent, catalogo) {
+  const items = []
+  const omitidos = []
+  for (const ex of ent.ejercicios || []) {
+    const ej = catalogo.find(e => e.id === ex.ejercicioId) ||
+      catalogo.find(e => e.nombre.toLowerCase() === (ex.nombre || "").toLowerCase())
+    if (!ej) { omitidos.push(ex.nombre); continue }
+    const series = (ex.series || []).length || 1
+    const reps = Math.max(1, Math.round(num(ex.series?.[0]?.reps)) || 10)
+    items.push({ ejercicioId: ej.id, series, reps })
+  }
+  return { items, omitidos }
 }
 
 /* Uso de un ejercicio: nº de sesiones que lo usan y última fecha */

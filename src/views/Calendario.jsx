@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
 import { useData } from '../context/DataContext'
 import {
-  escapeHtml, formatFecha, formatNum, monthKey, monthLabel, num, prevMonthKey, today
+  OBJETIVO_SEMANAL, escapeHtml, formatFecha, formatNum, monthKey, monthLabel, parseDate, prevMonthKey, toISO, today
 } from '../lib/util'
-import { statsMes, volumenPartesMes, statsEntrenamientoEjercicio } from '../lib/store'
+import { statsMes, detallePartesMes, detallePartesSemana, incluyeBaile } from '../lib/store'
+import PixelBody from '../components/charts/PixelBody'
+import EjerciciosContabilizados from '../components/EjerciciosContabilizados'
 import Heptagon from '../components/charts/Heptagon'
 import EntrenamientoDetail from '../components/EntrenamientoDetail'
 
@@ -52,17 +54,21 @@ export default function Calendario() {
 
       <div className="card" style={{ padding: 14 }}>
         <Grid mk={mk} onDay={mostrarDia} />
+        <div className="cal-legend">
+          <span><i style={{ background: "var(--accent)" }} />Entreno</span>
+          <span><i style={{ background: "var(--accent-2)" }} />Incluye baile</span>
+        </div>
       </div>
 
-      <div className="grid-2">
-        <div className="card">
-          <h3>⚖️ Comparativa con mes anterior</h3>
-          <Comparativa mk={mk} />
+      {diaDetalle ? (
+        <div className="card" ref={detalleRef}>
+          <DetalleDia fecha={diaDetalle} onVer={setDetalleEnt} />
         </div>
-        <div className="card">
-          <h3>🏆 Estrellas conseguidas este mes</h3>
-          <EstrellasMes mk={mk} />
-        </div>
+      ) : <div ref={detalleRef} />}
+
+      <div className="card">
+        <h3>🧍 Progreso semanal</h3>
+        <Muneco />
       </div>
 
       <div className="card">
@@ -70,8 +76,14 @@ export default function Calendario() {
         <Partes mk={mk} />
       </div>
 
-      <div className="card" ref={detalleRef}>
-        {diaDetalle ? <DetalleDia fecha={diaDetalle} onVer={setDetalleEnt} /> : null}
+      <div className="card">
+        <h3>⚖️ Comparativa con mes anterior</h3>
+        <Comparativa mk={mk} />
+      </div>
+
+      <div className="card">
+        <h3>🏆 Estrellas conseguidas este mes</h3>
+        <EstrellasMes mk={mk} />
       </div>
 
       <EntrenamientoDetail ent={detalleEnt} onClose={() => setDetalleEnt(null)} />
@@ -88,8 +100,11 @@ function Grid({ mk, onDay }) {
   const hoy = today()
 
   const porDia = {}
+  const baileDia = {}
   for (const ent of data.entrenamientos) {
-    if (ent.fecha.startsWith(mk)) porDia[ent.fecha] = (porDia[ent.fecha] || 0) + 1
+    if (!ent.fecha.startsWith(mk)) continue
+    porDia[ent.fecha] = (porDia[ent.fecha] || 0) + 1
+    if (incluyeBaile(ent)) baileDia[ent.fecha] = true
   }
 
   const celdas = []
@@ -105,7 +120,7 @@ function Grid({ mk, onDay }) {
     celdas.push(
       <div
         key={fecha}
-        className={"cal-day" + (esHoy ? " today" : "") + (count ? " workout" : "")}
+        className={"cal-day" + (esHoy ? " today" : "") + (count ? " workout" : "") + (baileDia[fecha] ? " dance" : "")}
         onClick={() => count && onDay(fecha)}
       >
         <span>{d}</span>
@@ -182,14 +197,41 @@ function EstrellasMes({ mk }) {
 
 function Partes({ mk }) {
   const { data } = useData()
-  const total = volumenPartesMes(data.entrenamientos, mk)
-  const prev = volumenPartesMes(data.entrenamientos, prevMonthKey(mk))
+  const [sel, setSel] = useState(null)
+  const { total, items } = detallePartesMes(data.entrenamientos, mk)
+  const prev = detallePartesMes(data.entrenamientos, prevMonthKey(mk)).total
   const conDatos = Object.values(total).some(v => v.series > 0)
 
   if (!conDatos) {
     return <div className="empty"><span className="big">💪</span>Sin series registradas este mes.</div>
   }
-  return <Heptagon total={total} prev={prev} />
+  return (
+    <>
+      <Heptagon total={total} prev={prev} onParte={setSel} />
+      <EjerciciosContabilizados parte={sel} items={sel ? items[sel] : null}
+        periodo={monthLabel(mk)} onClose={() => setSel(null)} />
+    </>
+  )
+}
+
+function Muneco() {
+  const { data } = useData()
+  const [sel, setSel] = useState(null)
+  const { ini, fin, total, items } = detallePartesSemana(data.entrenamientos)
+  const domingo = parseDate(fin)
+  domingo.setDate(domingo.getDate() - 1)
+  const finISO = toISO(domingo)
+  const periodo = `Semana ${formatFecha(ini)} – ${formatFecha(finISO)}`
+  return (
+    <>
+      <p className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+        {periodo}. Cada parte se colorea de rojo a verde según las series semanales recomendadas. Se reinicia cada lunes. Pulsa una parte para ver sus ejercicios.
+      </p>
+      <PixelBody total={total} sel={sel} onParte={setSel} />
+      <EjerciciosContabilizados parte={sel} items={sel ? items[sel] : null}
+        periodo={periodo} objetivo={sel ? OBJETIVO_SEMANAL[sel] : null} onClose={() => setSel(null)} />
+    </>
+  )
 }
 
 function DetalleDia({ fecha, onVer }) {

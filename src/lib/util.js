@@ -26,6 +26,9 @@ export const MEV = {
   core: 6
 }
 
+/* Objetivo semanal de series por parte (muñeco). Cardio: 12/mes ≈ 3/semana */
+export const OBJETIVO_SEMANAL = { ...MEV, cardio: 3 }
+
 export function mevDe(grupo) { return MEV[grupo] ?? null; }
 
 export function esCardio(tipo) { return tipo === "cardio"; }

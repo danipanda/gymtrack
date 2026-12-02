@@ -1,16 +1,35 @@
+import { useEffect, useState } from 'react'
 import Modal from './Modal'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import { escapeHtml, formatFecha, formatNum, num } from '../lib/util'
-import { statsEntrenamientoEjercicio } from '../lib/store'
+import { rutinaDesdeEntrenamiento, statsEntrenamientoEjercicio } from '../lib/store'
 import { downloadCSV, filasCSV } from '../lib/csv'
 
 /* Modal de detalle de un entrenamiento (usado en Calendario e Historial) */
 export default function EntrenamientoDetail({ ent, onClose }) {
-  const { deleteEntrenamiento } = useData()
+  const { data, deleteEntrenamiento, saveRutina } = useData()
   const toast = useToast()
+  const [plantilla, setPlantilla] = useState(null) // nombre en edición o null
+
+  useEffect(() => { setPlantilla(null) }, [ent?.id])
 
   if (!ent) return null
+
+  function guardarPlantilla() {
+    const nombre = (plantilla || "").trim()
+    if (!nombre) { toast("Escribe un nombre para la plantilla."); return }
+    if (data.rutinas.some(r => r.nombre.trim().toLowerCase() === nombre.toLowerCase())) {
+      toast("Ya existe una rutina con ese nombre."); return
+    }
+    const { items, omitidos } = rutinaDesdeEntrenamiento(ent, data.ejercicios)
+    if (!items.length) { toast("Ningún ejercicio de esta sesión está en tu catálogo."); return }
+    saveRutina({ nombre, items })
+    setPlantilla(null)
+    toast(omitidos.length
+      ? `Plantilla "${nombre}" guardada ✓ (omitidos: ${omitidos.join(", ")})`
+      : `Plantilla "${nombre}" guardada ✓`)
+  }
 
   const seriesTot = ent.ejercicios.reduce((a, ex) => a + ex.series.length, 0)
   const volumen = ent.ejercicios.reduce((a, ex) => a + ex.series.reduce((x, s) => x + num(s.peso) * num(s.reps), 0), 0)
@@ -69,7 +88,25 @@ export default function EntrenamientoDetail({ ent, onClose }) {
         )
       })}
 
+      {plantilla !== null ? (
+        <div className="card" style={{ marginTop: 16 }}>
+          <div className="field">
+            <label>Nombre de la plantilla</label>
+            <input type="text" autoFocus value={plantilla} placeholder="Ej: Pierna A"
+              onChange={(e) => setPlantilla(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") guardarPlantilla() }} />
+          </div>
+          <div className="btn-row" style={{ gap: 8, marginTop: 8 }}>
+            <button className="btn btn-primary" onClick={guardarPlantilla}>💾 Guardar plantilla</button>
+            <button className="btn btn-ghost" onClick={() => setPlantilla(null)}>Cancelar</button>
+          </div>
+        </div>
+      ) : null}
+
       <div className="modal-actions">
+        {plantilla === null ? (
+          <button className="btn btn-primary" onClick={() => setPlantilla(ent.nombre || "")}>📋 Guardar como plantilla</button>
+        ) : null}
         <button className="btn btn-success" onClick={exportar}>⬇ Exportar CSV</button>
         <button className="btn btn-danger" onClick={eliminar}>Eliminar</button>
         <button className="btn btn-ghost" onClick={onClose}>Cerrar</button>

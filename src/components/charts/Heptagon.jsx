@@ -17,7 +17,7 @@ function fmtVolumen(v, id) {
 }
 
 /* Heptágono de series por parte corporal (eje = nº de series) */
-export default function Heptagon({ total, prev }) {
+export default function Heptagon({ total, prev, onParte }) {
   const partesFuerza = PARTES.filter(p => p.id !== "cardio")
   const maxFuerza = Math.max(...partesFuerza.map(p => total[p.id]?.series || 0), 1)
   const cardioSeries = total.cardio?.series || 0
@@ -62,7 +62,7 @@ export default function Heptagon({ total, prev }) {
     const X = px(i, r), Y = py(i, r)
     pts += `${X.toFixed(1)},${Y.toFixed(1)} `
     dots.push(
-      <circle key={"dot" + i} cx={X.toFixed(1)} cy={Y.toFixed(1)} r="4" fill="#22d3a7" stroke="#0f1117" strokeWidth="2" />
+      <circle key={"dot" + i} style={{ cursor: onParte ? "pointer" : undefined }} onClick={() => onParte?.(p.id)} cx={X.toFixed(1)} cy={Y.toFixed(1)} r="4" fill="#22d3a7" stroke="#0f1117" strokeWidth="2" />
     )
 
     const LX = px(i, labelR), LY = py(i, labelR)
@@ -76,7 +76,7 @@ export default function Heptagon({ total, prev }) {
       : "—"
     const colorValor = p.id === "cardio" && sobreMax ? "#f59e0b" : (ser ? "#22d3a7" : "#5a6376")
     labels.push(
-      <g key={"lab" + i}>
+      <g key={"lab" + i} data-parte={p.id} style={{ cursor: onParte ? "pointer" : undefined }} onClick={() => onParte?.(p.id)}>
         <text x={LX.toFixed(1)} y={(LY + dy).toFixed(1)} fill="#e8ecf4" fontSize="12.5" fontWeight="700" textAnchor={anchor}>{p.icono} {escapeHtml(p.nombre)}</text>
         <text x={LX.toFixed(1)} y={(LY + dy + 15).toFixed(1)} fill={colorValor} fontSize="11" fontWeight="600" textAnchor={anchor}>{textoValor}</text>
       </g>
@@ -99,6 +99,7 @@ export default function Heptagon({ total, prev }) {
       <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>
         Eje = nº de series del mes. Etiqueta: series - volumen (fuerza en kg, cardio en min). Fuerza relativa al máximo del mes; cardio: 100% del eje = 12 series.
         {tienePrev ? " El polígono gris punteado es el mes anterior." : ""}
+        {onParte ? " Pulsa una parte para ver los ejercicios contabilizados." : ""}
       </p>
       {sobreMax && (
         <p className="muted" style={{ fontSize: 12.5, marginTop: 6, color: "#f59e0b" }}>

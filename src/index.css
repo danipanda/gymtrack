@@ -17,7 +17,7 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-html, body { height: 100%; }
+html, body { height: 100%; overscroll-behavior-y: none; }
 
 body {
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -254,7 +254,29 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
 .cal-day.today { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(79, 140, 255, 0.25); }
 .cal-day.other-month { color: #4b5264; }
 .cal-day.workout { background: linear-gradient(145deg, #1d3a6b, #16294d); border-color: var(--accent); }
-.cal-day .cal-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-2); display: block; }
+.cal-day.workout.dance { background: linear-gradient(145deg, #145a43, #0e3b2d); border-color: var(--accent-2); }
+.cal-day .cal-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: block; }
+.cal-day.dance .cal-dot { background: var(--accent-2); }
+.cal-legend { display: flex; gap: 14px; justify-content: center; margin-top: 10px; font-size: 12px; color: var(--text-dim); }
+.cal-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+/* ---------- Muñeco pixel art ---------- */
+.pixel-body { display: flex; gap: 18px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.pixel-body svg { width: 100%; max-width: 230px; image-rendering: pixelated; shape-rendering: crispEdges; }
+.pixel-body svg .zona { cursor: pointer; transition: filter .15s; }
+.pixel-body svg .zona:hover, .pixel-body svg .zona.sel { filter: brightness(1.25) drop-shadow(0 0 2px #fff); }
+.pixel-legend { flex: 1 1 220px; max-width: 320px; display: flex; flex-direction: column; gap: 6px; }
+.pixel-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--card-2); border: 1px solid var(--border); cursor: pointer; font-size: 13px; color: var(--text); text-align: left; width: 100%; }
+.pixel-row.sel { border-color: var(--accent); }
+.pixel-row .sw { width: 12px; height: 12px; border-radius: 3px; flex: 0 0 auto; }
+.pixel-row .nm { flex: 1; }
+.pixel-row .vl { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.pixel-scale { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ef4444, #f97316, #facc15, #22c55e); margin-top: 4px; }
+
+/* ---------- Lista ejercicios contabilizados ---------- */
+.contab-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 55vh; overflow-y: auto; }
+.contab-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--card-2); font-size: 13px; }
+.contab-row .muted { font-size: 12px; }
 .cal-day .cal-count { font-size: 10px; color: var(--text-dim); line-height: 1; }
 
 /* Comparison stat cards */
