@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useData } from '../context/DataContext'
-import { escapeHtml, esCardio, formatNum, monthKey } from '../lib/util'
+import { esCardio, formatNum, toISO } from '../lib/util'
 import { ejerciciosConFrecuencia, statsEntrenamientoEjercicio } from '../lib/store'
 import LineChart from '../components/charts/LineChart'
 
@@ -12,12 +12,13 @@ const RANGOS = [
   { value: "all", label: "Todo el historial" }
 ]
 
+/* Último mes = últimos 30 días (incluido hoy); 3 meses = últimos 90 días */
 function filtroRango(entrenamientos, rango) {
   if (rango === "all") return entrenamientos
-  const now = new Date()
-  const cutoff = new Date(now.getFullYear(), now.getMonth() - (rango === "3m" ? 3 : 1), 1)
-  const mkCutoff = monthKey(cutoff)
-  return entrenamientos.filter(e => e.fecha >= mkCutoff)
+  const cutoff = new Date()
+  cutoff.setDate(cutoff.getDate() - (rango === "3m" ? 89 : 29))
+  const isoCutoff = toISO(cutoff)
+  return entrenamientos.filter(e => e.fecha >= isoCutoff)
 }
 
 export default function Progreso() {
@@ -30,7 +31,7 @@ export default function Progreso() {
   const [ejercicioSel, setEjercicioSel] = useState(null)
   const [metrica, setMetrica] = useState("1RM")
 
-  if (!conDatos.length) {
+  if (!data.entrenamientos.length) {
     return (
       <>
         <h2 className="page-title">Progreso</h2>
@@ -68,12 +69,15 @@ export default function Progreso() {
             </div>
           </div>
         </div>
+        {!conDatos.length ? (
+          <div className="empty">Sin entrenamientos en {rangoLabel.toLowerCase()}.</div>
+        ) : <>
         <div className="form-row">
           <div className="field">
             <label>Ejercicio</label>
             <select value={sel || ""} onChange={(e) => setEjercicioSel(e.target.value)}>
               {conDatos.map(e => (
-                <option key={e.key} value={e.key}>{escapeHtml(e.nombre)}{e.sesiones >= FRECUENTE_MIN ? " 🔥" : ""}{esCardio(e.tipo) ? " ⏱" : ""}</option>
+                <option key={e.key} value={e.key}>{e.nombre}{e.sesiones >= FRECUENTE_MIN ? " 🔥" : ""}{esCardio(e.tipo) ? " ⏱" : ""}</option>
               ))}
             </select>
           </div>
@@ -90,6 +94,7 @@ export default function Progreso() {
         <div className="chart-wrap">
           {puntos.length ? <LineChart puntos={puntos} nombre={ejActual?.nombre || ""} titulo={titulo} frecuente={esFrecuente} /> : <div className="empty">Sin datos para este ejercicio{rango !== "all" ? ` en ${rangoLabel.toLowerCase()}` : ""}.</div>}
         </div>
+        </>}
       </div>
 
       <div className="card">
@@ -138,7 +143,7 @@ function Records({ records }) {
         const cardio = esCardio(ej?.tipo)
         return (
           <div key={key} className="record-row">
-            <span className="record-name">{escapeHtml(nombre)}</span>
+            <span className="record-name">{nombre}</span>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {cardio
                 ? <span className={"badge " + (r.mejorVolumen ? "badge-star" : "badge-dim")}>{r.mejorVolumen ? "⭐ " : ""}Tiempo: {formatNum(r.mejorVolumen?.valor)} min</span>
@@ -177,7 +182,7 @@ function Estrellas({ data }) {
       <div className="record-list">
         {Object.entries(porEjercicio).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => (
           <div key={k} className="record-row">
-            <span className="record-name">{escapeHtml(v.nombre)}</span>
+            <span className="record-name">{v.nombre}</span>
             <span className="badge badge-star">{"⭐".repeat(Math.min(v.n, 5))} {v.n}</span>
           </div>
         ))}

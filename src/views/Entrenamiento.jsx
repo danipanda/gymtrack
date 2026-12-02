@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import {
-  calc1RM, escapeHtml, esCardio, formatFecha, formatNum, mevDe, num,
+  calc1RM, esCardio, formatFecha, formatNum, mevDe, num,
   parteById, resizeImage, semanaActual, today
 } from '../lib/util'
 import { getHistoricalBest, seriesSemana, statsEntrenamientoEjercicio } from '../lib/store'
@@ -23,6 +23,9 @@ export default function Entrenamiento() {
   const [recordsModal, setRecordsModal] = useState(null) // { estrellas }
   const [timer, setTimer] = useState(null) // { itemId, remaining, duration }
   const [reorderMode, setReorderMode] = useState(false)
+  // Al terminar/cancelar la sesión, o si quedan <2 ejercicios, salir del modo reordenar
+  const nItems = sesion?.items.length ?? 0
+  useEffect(() => { if (nItems < 2) setReorderMode(false) }, [nItems])
 
   const hist = sesion ? getHistoricalBest(data.entrenamientos, sesion.id) : {}
 
@@ -228,7 +231,7 @@ export default function Entrenamiento() {
 
     if (estrellas.length) {
       setRecordsModal(estrellas)
-      estrellas.forEach(e => toast(`⭐ Nuevo récord de ${escapeHtml(e.tipo)} en ${escapeHtml(e.nombre)}`, true, 6000))
+      estrellas.forEach(e => toast(`⭐ Nuevo récord de ${e.tipo} en ${e.nombre}`, true, 6000))
     }
   }
 
@@ -246,12 +249,12 @@ export default function Entrenamiento() {
           <h2 className="page-title">Entrenamiento en curso</h2>
           <p className="page-subtitle">
             📅 {formatFecha(sesion.fecha)}
-            {sesion.nombre ? <> — <b>{escapeHtml(sesion.nombre)}</b></> : ""}
+            {sesion.nombre ? <> — <b>{sesion.nombre}</b></> : ""}
             • {sesion.items.length} ejercicios • {totalSeries} series
           </p>
         </div>
         <div className="flex-between" style={{ gap: 8 }}>
-          {sesion.items.length >= 2 && (
+          {(sesion.items.length >= 2 || reorderMode) && (
             <button className={"btn btn-sm " + (reorderMode ? "btn-primary" : "btn-ghost")} onClick={() => setReorderMode(!reorderMode)}>
               {reorderMode ? "✓ Listo" : "🔀 Reordenar"}
             </button>
@@ -347,7 +350,7 @@ function StartForm({ rutinas, onStart }) {
             <label>Partir de una rutina</label>
             <select value={rutinaId} onChange={(e) => setRutinaId(e.target.value)}>
               <option value="">— Sin rutina (añadir ejercicios manualmente) —</option>
-              {rutinas.filter(r => r.id && r.nombre).map(r => <option key={r.id} value={r.id}>{escapeHtml(r.nombre)}</option>)}
+              {rutinas.filter(r => r.id && r.nombre).map(r => <option key={r.id} value={r.id}>{r.nombre}</option>)}
             </select>
           </div>
           <div className="field" style={{ flex: "0 0 auto" }}>
@@ -380,8 +383,8 @@ function ExerciseBlock({ item, reorderIndex, onReorder, compact, onMoveUp, onMov
         <span className="reorder-idx">{reorderIndex + 1}</span>
         <span className="drag-handle" role="button" aria-label="Arrastrar para reordenar" onPointerDown={onPointerDown}>⋮⋮</span>
         <span className="reorder-name">
-          {cardio ? "🏃" : "🏋️"} {escapeHtml(item.nombre)}
-          {item.grupo ? <span className="badge badge-dim" style={{ marginLeft: 6, fontSize: 10 }}>{escapeHtml(parteById(item.grupo).nombre)}</span> : ""}
+          {cardio ? "🏃" : "🏋️"} {item.nombre}
+          {item.grupo ? <span className="badge badge-dim" style={{ marginLeft: 6, fontSize: 10 }}>{(parteById(item.grupo).nombre)}</span> : ""}
         </span>
         <span className="reorder-arrows">
           <button type="button" className="reorder-arrow" disabled={reorderIndex === 0} onClick={() => onMoveUp(reorderIndex)} aria-label="Mover arriba">▲</button>
@@ -419,8 +422,8 @@ function ExerciseBlock({ item, reorderIndex, onReorder, compact, onMoveUp, onMov
       <div className="ex-head">
         <span className="drag-handle" role="button" aria-label="Arrastrar para reordenar" onPointerDown={onPointerDown}>⋮⋮</span>
         <h4>
-          {cardio ? "🏃" : "🏋️"} {escapeHtml(item.nombre)}
-          {item.grupo ? <span className="badge badge-dim">{escapeHtml(parteById(item.grupo).nombre)}</span> : ""}
+          {cardio ? "🏃" : "🏋️"} {item.nombre}
+          {item.grupo ? <span className="badge badge-dim">{(parteById(item.grupo).nombre)}</span> : ""}
           {cardio ? <span className="badge badge-dim">⏱ min</span> : ""}
           <span className="badge badge-dim">{item.series.length} series</span>
           <span className="srow-hint">→ RPE · ← borrar</span>
@@ -628,7 +631,7 @@ function RecordsModal({ records, onClose }) {
       <p className="modal-sub">Has conseguido nuevos récords históricos:</p>
       {records.map((e, i) => (
         <div key={i} className="record-row">
-          <span className="record-name"><span className="star">⭐</span> {escapeHtml(e.nombre)}</span>
+          <span className="record-name"><span className="star">⭐</span> {e.nombre}</span>
           <span className="badge badge-star">{e.tipo}: {formatNum(e.valor)} {e.tipo === "1RM" ? "kg" : "min"}</span>
         </div>
       ))}

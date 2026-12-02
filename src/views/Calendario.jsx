@@ -1,15 +1,13 @@
 import { useRef, useState } from 'react'
 import { useData } from '../context/DataContext'
 import {
-  OBJETIVO_SEMANAL, escapeHtml, formatFecha, formatNum, monthKey, monthLabel, parseDate, prevMonthKey, toISO, today
+  OBJETIVO_SEMANAL, formatFecha, formatNum, monthKey, monthLabel, parseDate, prevMonthKey, toISO, today
 } from '../lib/util'
-import { statsMes, detallePartesMes, detallePartesSemana, incluyeBaile } from '../lib/store'
+import { statsMes, detallePartesRango, detallePartesSemana, incluyeBaile } from '../lib/store'
 import PixelBody from '../components/charts/PixelBody'
 import EjerciciosContabilizados from '../components/EjerciciosContabilizados'
 import Heptagon from '../components/charts/Heptagon'
 import EntrenamientoDetail from '../components/EntrenamientoDetail'
-
-const mesActual = monthKey(new Date())
 
 export default function Calendario() {
   const { data } = useData()
@@ -18,9 +16,9 @@ export default function Calendario() {
   const [detalleEnt, setDetalleEnt] = useState(null)
   const detalleRef = useRef(null)
 
+  const mesActual = monthKey(new Date())
   const mk = monthKey(cursor)
   const esMesActual = mk === mesActual
-  const esFuturo = mk > mesActual
 
   function mover(dir) {
     const next = new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1)
@@ -72,8 +70,8 @@ export default function Calendario() {
       </div>
 
       <div className="card">
-        <h3>💪 Series por parte corporal — {monthLabel(mk)}</h3>
-        <Partes mk={mk} />
+        <h3>💪 Series por parte corporal — últimos 30 días</h3>
+        <Partes />
       </div>
 
       <div className="card">
@@ -195,21 +193,31 @@ function EstrellasMes({ mk }) {
   )
 }
 
-function Partes({ mk }) {
+/* ISO de hoy desplazado `dias` días */
+function isoDesde(dias) {
+  const d = new Date()
+  d.setDate(d.getDate() + dias)
+  return toISO(d)
+}
+
+function Partes() {
   const { data } = useData()
   const [sel, setSel] = useState(null)
-  const { total, items } = detallePartesMes(data.entrenamientos, mk)
-  const prev = detallePartesMes(data.entrenamientos, prevMonthKey(mk)).total
+  // Últimos 30 días incluyendo hoy: [hoy-29, mañana). Anterior: los 30 días previos.
+  const fin = isoDesde(1), ini = isoDesde(-29), iniPrev = isoDesde(-59)
+  const { total, items } = detallePartesRango(data.entrenamientos, ini, fin)
+  const prev = detallePartesRango(data.entrenamientos, iniPrev, ini).total
   const conDatos = Object.values(total).some(v => v.series > 0)
+  const periodo = `Últimos 30 días (${formatFecha(ini)} – ${formatFecha(today())})`
 
   if (!conDatos) {
-    return <div className="empty"><span className="big">💪</span>Sin series registradas este mes.</div>
+    return <div className="empty"><span className="big">💪</span>Sin series registradas en los últimos 30 días.</div>
   }
   return (
     <>
       <Heptagon total={total} prev={prev} onParte={setSel} />
       <EjerciciosContabilizados parte={sel} items={sel ? items[sel] : null}
-        periodo={monthLabel(mk)} onClose={() => setSel(null)} />
+        periodo={periodo} onClose={() => setSel(null)} />
     </>
   )
 }
@@ -254,7 +262,7 @@ function DetalleDia({ fecha, onVer }) {
         return (
           <div key={ent.id} className="history-item" onClick={() => onVer(ent)}>
             <div>
-              <div className="date">{escapeHtml(ent.nombre) || `Sesión ${i + 1}`}</div>
+              <div className="date">{ent.nombre || `Sesión ${i + 1}`}</div>
               <div className="sub">
                 {ent.ejercicios.length} ejercicios • {seriesTot} series
                 {ent.estrellas?.length ? <> • <span className="star">{ent.estrellas.length} ⭐</span></> : ""}

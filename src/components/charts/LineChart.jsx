@@ -1,4 +1,4 @@
-import { escapeHtml, formatFecha, formatNum } from '../../lib/util'
+import { formatFecha, formatNum } from '../../lib/util'
 
 /* Gráfica de línea con SVG para la evolución de 1RM / volumen */
 export default function LineChart({ puntos, nombre, titulo, frecuente }) {
@@ -55,7 +55,7 @@ export default function LineChart({ puntos, nombre, titulo, frecuente }) {
       <path d={d.trim()} fill="none" stroke="#4f8cff" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {dots}
       {labels}
-      <text x={padL} y={padT + 6} fill="#e8ecf4" fontSize="12" fontWeight="700">{frecuente ? "🔥 " : ""}{escapeHtml(nombre)} — {escapeHtml(titulo)}</text>
+      <text x={padL} y={padT + 6} fill="#e8ecf4" fontSize="12" fontWeight="700">{frecuente ? "🔥 " : ""}{nombre} — {titulo}</text>
     </svg>
   )
 }

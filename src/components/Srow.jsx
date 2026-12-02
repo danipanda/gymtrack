@@ -22,7 +22,7 @@ export default function Srow({
   const done = rpeVal >= 5
   const prevText = prevPesoRaw > 0 ? num(prevPesoRaw).toLocaleString("es-ES", { maximumFractionDigits: 1 }) : ""
 
-  const repTarget = num(ser.reps)
+  const repTarget = num(ser.reps) || num(defReps)
   const suggestedPeso = !cardio && best1RM > 0 && repTarget > 0
     ? (repTarget >= 8 && repTarget <= 12
         ? Math.round(best1RM * 0.7 * 2) / 2

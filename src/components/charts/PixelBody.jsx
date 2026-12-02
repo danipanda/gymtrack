@@ -1,4 +1,4 @@
-import { PARTES, OBJETIVO_SEMANAL, escapeHtml, parteById } from '../../lib/util'
+import { PARTES, OBJETIVO_SEMANAL, parteById } from '../../lib/util'
 
 /* ============================================================
    Muñeco pixel art (frente + espalda) coloreado por parte corporal
@@ -166,7 +166,7 @@ export default function PixelBody({ total, sel, onParte }) {
           return (
             <button key={p.id} type="button" className={"pixel-row" + (sel === p.id ? " sel" : "")} onClick={() => onParte?.(p.id)}>
               <span className="sw" style={{ background: colores[p.id] }} />
-              <span className="nm">{p.icono} {escapeHtml(p.nombre)}</span>
+              <span className="nm">{p.icono} {p.nombre}</span>
               <span className="vl">{ser}/{obj}</span>
             </button>
           )

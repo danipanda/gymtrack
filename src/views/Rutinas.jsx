@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
-import { escapeHtml, formatFecha, num, PARTES, parteById, esCardio } from '../lib/util'
+import { formatFecha, num, PARTES, parteById, esCardio } from '../lib/util'
 import { usoEjercicio } from '../lib/store'
 import { uid } from '../lib/model'
 import { useReorder } from '../lib/useReorder'
@@ -34,12 +34,12 @@ export default function Rutinas() {
         data.rutinas.map(r => {
           const ejercicios = r.items.map(i => {
             const ej = data.ejercicios.find(e => e.id === i.ejercicioId)
-            return ej ? `${escapeHtml(ej.nombre)} (${i.series}×${i.reps})` : "¿?"
+            return ej ? `${ej.nombre} (${i.series}×${i.reps})` : "¿?"
           }).join(", ")
           return (
             <div key={r.id} className="routine-item">
               <div>
-                <div style={{ fontWeight: 700, marginBottom: 2 }}>{escapeHtml(r.nombre)}</div>
+                <div style={{ fontWeight: 700, marginBottom: 2 }}>{r.nombre}</div>
                 <div className="meta">{r.items.length} ejercicios • {ejercicios}</div>
               </div>
               <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
@@ -95,7 +95,7 @@ function RutinaItem({ it, i, setItems, ejercicios, compact, onMoveUp, onMoveDown
       <div className="reorder-item reorder-compact">
         <span className="reorder-idx">{i + 1}</span>
         <span className="drag-handle" role="button" aria-label="Arrastrar para reordenar" onPointerDown={onPointerDown}>⋮⋮</span>
-        <span className="reorder-name">{escapeHtml(ej?.nombre || "¿?")}</span>
+        <span className="reorder-name">{(ej?.nombre || "¿?")}</span>
         <span className="reorder-arrows">
           <button type="button" className="reorder-arrow" disabled={i === 0} onClick={() => onMoveUp(i)} aria-label="Mover arriba">▲</button>
           <button type="button" className="reorder-arrow" disabled={i === total - 1} onClick={() => onMoveDown(i)} aria-label="Mover abajo">▼</button>
@@ -107,7 +107,7 @@ function RutinaItem({ it, i, setItems, ejercicios, compact, onMoveUp, onMoveDown
   return (
     <div className="reorder-item" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, padding: 8, background: "var(--bg-soft)", borderRadius: 8, border: "1px solid var(--border)" }}>
       <span className="drag-handle" role="button" aria-label="Arrastrar para reordenar" onPointerDown={onPointerDown}>⋮⋮</span>
-      <span style={{ flex: 1, fontWeight: 600 }}>{escapeHtml(ej?.nombre || "¿?")}</span>
+      <span style={{ flex: 1, fontWeight: 600 }}>{(ej?.nombre || "¿?")}</span>
       <input type="number" value={it.series} min="1" style={{ width: 70 }} onChange={(e) => {
         setItems(prev => { const copy = [...prev]; copy[i] = { ...copy[i], series: e.target.value }; return copy })
       }} />
@@ -306,8 +306,8 @@ function Catalogo({ onClose, addEjercicio, deleteEjercicio, updateEjercicio, mer
             return (
               <div key={e.id} className="record-row">
                 <span className="record-name">
-                  {escapeHtml(e.nombre)}
-                  {e.grupo ? <span className="badge badge-dim">{escapeHtml(parteById(e.grupo).nombre)}</span> : ""}
+                  {e.nombre}
+                  {e.grupo ? <span className="badge badge-dim">{(parteById(e.grupo).nombre)}</span> : ""}
                   {esCardio(e.tipo) ? <span className="badge badge-dim">⏱</span> : ""}
                 </span>
                 <span className="catalog-uso">
@@ -424,9 +424,9 @@ function FusionarEjercicio({ ejercicio, onClose, onFusionar }) {
     <Modal open onClose={onClose}>
       <h3>🔀 Fusionar ejercicio</h3>
       <p className="modal-sub">
-        <b>“{escapeHtml(ejercicio.nombre)}”</b> se fusionará en otro ejercicio: todo su historial
+        <b>“{ejercicio.nombre}”</b> se fusionará en otro ejercicio: todo su historial
         (series, récords y apariciones en rutinas) pasará al ejercicio elegido, y
-        <b> “{escapeHtml(ejercicio.nombre)}”</b> se eliminará del catálogo.
+        <b> “{ejercicio.nombre}”</b> se eliminará del catálogo.
       </p>
       <div className="field" style={{ marginBottom: 10 }}>
         <input type="text" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="🔍 Buscar destino…" />
@@ -441,8 +441,8 @@ function FusionarEjercicio({ ejercicio, onClose, onFusionar }) {
             style={{ cursor: "pointer" }}
           >
             <span className="record-name">
-              {escapeHtml(e.nombre)}
-              {e.grupo ? <span className="badge badge-dim">{escapeHtml(parteById(e.grupo).nombre)}</span> : ""}
+              {e.nombre}
+              {e.grupo ? <span className="badge badge-dim">{(parteById(e.grupo).nombre)}</span> : ""}
             </span>
             <span className="muted">{keepId === e.id ? "✓" : ""}</span>
           </div>
@@ -451,7 +451,7 @@ function FusionarEjercicio({ ejercicio, onClose, onFusionar }) {
       <div className="modal-actions">
         <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>
         <button className="btn btn-primary" disabled={!keeper} onClick={() => onFusionar(keepId)}>
-          {keeper ? `Fusionar en “${escapeHtml(keeper.nombre)}”` : "Selecciona un destino"}
+          {keeper ? `Fusionar en “${keeper.nombre}”` : "Selecciona un destino"}
         </button>
       </div>
     </Modal>

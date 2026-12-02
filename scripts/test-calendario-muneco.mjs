@@ -14,8 +14,8 @@ const OUT = process.env.OUT_DIR || "."
 const viteBin = fileURLToPath(new URL("../node_modules/vite/bin/vite.js", import.meta.url))
 const server = spawn(process.execPath, [viteBin, "preview", "--port", String(PORT), "--strictPort"], { stdio: "ignore" })
 const sleep = (ms) => new Promise(r => setTimeout(r, ms))
-let fallos = 0
-const check = (ok, msg) => { console.log((ok ? "✓ " : "✗ ") + msg); if (!ok) fallos++ }
+let fallos = 0, total = 0
+const check = (ok, msg) => { total++; console.log((ok ? "✓ " : "✗ ") + msg); if (!ok) fallos++ }
 
 const pad = n => String(n).padStart(2, "0")
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -28,9 +28,9 @@ const data = {
   entrenamientos: [
     { id: "e1", fecha: iso(hoy), nombre: "Empuje", ejercicios: [
       { ejercicioId: "ex-pressbanca", nombre: "Press de banca", grupo: "pecho", tipo: "fuerza", series: S(10, 80, 8) },
-      { ejercicioId: "ex-curl-biceps", nombre: "Curl bíceps", grupo: "brazos", tipo: "fuerza", series: S(4, 15, 10) } ] },
+      { ejercicioId: "ex-curl-biceps", nombre: "Curl & press", grupo: "brazos", tipo: "fuerza", series: S(4, 15, 10) } ] },
     { id: "e2", fecha: iso(hoy), nombre: "Baile", ejercicios: [
-      { ejercicioId: "ex-baile", nombre: "Baile", grupo: "cardio", tipo: "cardio", series: S(1, 75, 1) } ] },
+      { ejercicioId: "ex-baile", nombre: "Baile", grupo: "", tipo: "cardio", series: S(1, 75, 1) } ] },
     { id: "e3", fecha: iso(semanaPasada), nombre: "Pierna", ejercicios: [
       { ejercicioId: "ex-sentadilla", nombre: "Sentadilla", grupo: "pierna-anterior", tipo: "fuerza", series: S(5, 100, 5) } ] }
   ]
@@ -78,6 +78,9 @@ try {
   check(fill.espalda === "rgb(239,68,68)", "Espalda 0 en rojo: " + fill.espalda)
   console.log("  brazos(4/8):", fill.brazos, " cardio(1/3):", fill.cardio)
   const pierna = await page.$eval(".pixel-row:nth-child(4) .vl", el => el.textContent)
+  const cardioCore = await page.$$eval(".pixel-row .vl", els => [els[5].textContent, els[6].textContent])
+  check(cardioCore[0] === "1/3" && cardioCore[1] === "0/6", "Cardio sin grupo cuenta en Cardio, no en Core: " + cardioCore)
+  check(titulos.some(t => t.includes("últimos 30 días")), "Series por parte corporal = últimos 30 días")
   check(pierna === "0/10", "Pierna anterior de la semana pasada no cuenta (" + pierna + ")")
 
   await page.screenshot({ path: `${OUT}/muneco.png`, fullPage: true })
@@ -86,7 +89,7 @@ try {
   await page.evaluate(() => document.querySelector('.pixel-body g[data-parte="brazos"]').dispatchEvent(new MouseEvent("click", { bubbles: true })))
   await page.waitForSelector(".contab-row")
   const lista = await page.$$eval(".modal .contab-row", rs => rs.map(r => r.textContent))
-  check(lista.length === 1 && lista[0].includes("Curl"), "Lista brazos semana: " + lista.join(" / "))
+  check(lista.length === 1 && lista[0].includes("Curl & press"), "Lista brazos semana (sin doble escape): " + lista.join(" / "))
   await page.screenshot({ path: `${OUT}/muneco-lista.png` })
   await page.keyboard.press("Escape")
   await sleep(200)
@@ -125,6 +128,8 @@ try {
   console.error("ERROR:", e); fallos++
 } finally {
   server.kill()
-  console.log(fallos ? `\n${fallos} fallo(s)` : "\nTodo OK")
+  console.log(`
+--- Resumen ---
+${total - fallos}/${total} correctos`)
   process.exit(fallos ? 1 : 0)
 }

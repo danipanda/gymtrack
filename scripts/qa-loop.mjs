@@ -18,6 +18,7 @@ const TESTS = [
   { name: "reorder-drag", script: "test-reorder-drag.mjs", expect: 9 },
   { name: "novice", script: "novice.mjs", expect: 14 },
   { name: "calendar+suggestion", script: "test-calendar-suggestion.mjs", expect: 11 },
+  { name: "calendario-muneco", script: "test-calendario-muneco.mjs", expect: 12 },
 ]
 
 const results = []
@@ -26,29 +27,42 @@ function ts() {
   return new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
 }
 
-function runTest(test, portOffset) {
+/* Mata el proceso y todos sus hijos (servidor vite preview, navegador...) */
+function killTree(child) {
+  if (!child.pid) return
+  try {
+    if (process.platform === "win32") execSync(`taskkill /pid ${child.pid} /T /F`, { stdio: "ignore" })
+    else process.kill(-child.pid, "SIGKILL")
+  } catch { /* ya terminado */ }
+}
+
+function runTest(test, portOffset, timeoutMs = 120000) {
   const scriptPath = fileURLToPath(new URL(test.script, import.meta.url))
   if (!fs.existsSync(scriptPath)) {
-    return { name: test.name, ok: false, passed: 0, expected: test.expect, error: `Script no encontrado: ${test.script}` }
+    return Promise.resolve({ name: test.name, ok: false, passed: 0, expected: test.expect, error: `Script no encontrado: ${test.script}` })
   }
-  try {
-    const output = execSync(`node "${scriptPath}"`, {
-      timeout: 120000,
-      encoding: "utf-8",
-      stdio: ["pipe", "pipe", "pipe"],
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [scriptPath], {
+      detached: process.platform !== "win32", // grupo propio en POSIX para matar el árbol
+      stdio: ["ignore", "pipe", "pipe"],
       env: { ...process.env, PUPPETEER_EXECUTABLE_PATH: fs.existsSync(EDGE) ? EDGE : CHROME }
     })
-    const match = output.match(/(\d+)\/(\d+) correctos/)
-    const passed = match ? parseInt(match[1]) : 0
-    const total = match ? parseInt(match[2]) : 0
-    const ok = passed === test.expect && total === test.expect
-    return { name: test.name, ok, passed, expected: test.expect, total }
-  } catch (e) {
-    const output = (e.stdout || "") + (e.stderr || "")
-    const match = output.match(/(\d+)\/(\d+) correctos/)
-    const passed = match ? parseInt(match[1]) : 0
-    return { name: test.name, ok: false, passed, expected: test.expect, total: 0, error: e.message?.slice(0, 120) }
-  }
+    let output = ""
+    let timedOut = false
+    child.stdout.on("data", d => { output += d })
+    child.stderr.on("data", d => { output += d })
+    const timer = setTimeout(() => { timedOut = true; killTree(child) }, timeoutMs)
+    child.on("close", (code) => {
+      clearTimeout(timer)
+      const match = output.match(/(\d+)\/(\d+) correctos/)
+      const passed = match ? parseInt(match[1]) : 0
+      const total = match ? parseInt(match[2]) : 0
+      const ok = !timedOut && code === 0 && passed === test.expect && total === test.expect
+      const error = timedOut ? `Timeout (${timeoutMs / 1000}s) — árbol de procesos terminado`
+        : code !== 0 ? `Código de salida ${code}` : undefined
+      resolve({ name: test.name, ok, passed, expected: test.expect, total, error })
+    })
+  })
 }
 
 function runBuild() {
@@ -86,7 +100,7 @@ async function runRound(roundNum) {
   for (let i = 0; i < TESTS.length; i++) {
     const t = TESTS[i]
     process.stdout.write(`  ${t.name}... `)
-    const r = runTest(t, i)
+    const r = await runTest(t, i)
     roundResults.push(r)
     console.log(`${r.ok ? "✓" : "✗"} ${r.passed}/${r.expected}${r.error ? " — " + r.error : ""}`)
     // Small delay between tests to avoid port conflicts

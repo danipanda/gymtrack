@@ -1,5 +1,5 @@
 import Modal from './Modal'
-import { escapeHtml, formatFecha, formatNum, parteById } from '../lib/util'
+import { formatFecha, formatNum, parteById } from '../lib/util'
 
 /* Modal con la lista de ejercicios que se han contado para una parte corporal */
 export default function EjerciciosContabilizados({ parte, items, periodo, objetivo, onClose }) {
@@ -10,7 +10,7 @@ export default function EjerciciosContabilizados({ parte, items, periodo, objeti
 
   return (
     <Modal open onClose={onClose}>
-      <h3>{p.icono} {escapeHtml(p.nombre)}</h3>
+      <h3>{p.icono} {p.nombre}</h3>
       <p className="modal-sub">
         {periodo} — <b>{totalSeries}</b> series{objetivo ? <> de <b>{objetivo}</b> recomendadas</> : null}
       </p>
@@ -19,7 +19,7 @@ export default function EjerciciosContabilizados({ parte, items, periodo, objeti
           {lista.map((it, i) => (
             <div key={i} className="contab-row">
               <div>
-                <div style={{ fontWeight: 600 }}>{escapeHtml(it.nombre)}</div>
+                <div style={{ fontWeight: 600 }}>{it.nombre}</div>
                 <div className="muted">{formatFecha(it.fecha)}</div>
               </div>
               <div style={{ textAlign: "right" }}>

@@ -88,6 +88,13 @@ export function ejerciciosConFrecuencia(entrenamientos) {
     b.sesiones - a.sesiones || a.nombre.localeCompare(b.nombre, "es"))
 }
 
+/* Parte corporal de un ejercicio: su grupo si es válido; si no, cardio
+   para ejercicios de tipo cardio y core para el resto. */
+export function parteDe(ex) {
+  if (PARTES.some(p => p.id === ex.grupo)) return ex.grupo
+  return esCardio(ex.tipo) ? "cardio" : "core"
+}
+
 /* Series, volumen y ejercicios contabilizados por parte corporal para los
    entrenamientos que cumplan `filtro(ent)`. */
 export function detallePartes(entrenamientos, filtro) {
@@ -99,7 +106,7 @@ export function detallePartes(entrenamientos, filtro) {
     for (const ex of ent.ejercicios) {
       const stats = statsEntrenamientoEjercicio(ent, ex)
       if (!stats) continue
-      const parte = PARTES.some(p => p.id === ex.grupo) ? ex.grupo : "core"
+      const parte = parteDe(ex)
       const series = (ex.series || []).length
       total[parte].series += series
       total[parte].volumen += stats.volumen
@@ -118,6 +125,11 @@ export function volumenPartesMes(entrenamientos, mk) {
 /* Detalle por parte corporal de un mes */
 export function detallePartesMes(entrenamientos, mk) {
   return detallePartes(entrenamientos, ent => ent.fecha.startsWith(mk))
+}
+
+/* Detalle por parte corporal de un rango de días [ini, fin) en ISO */
+export function detallePartesRango(entrenamientos, ini, fin) {
+  return detallePartes(entrenamientos, ent => ent.fecha >= ini && ent.fecha < fin)
 }
 
 /* Detalle por parte corporal de la semana actual (lunes → domingo) */

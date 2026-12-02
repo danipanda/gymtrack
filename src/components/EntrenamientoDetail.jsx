@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Modal from './Modal'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
-import { escapeHtml, formatFecha, formatNum, num } from '../lib/util'
+import { formatFecha, formatNum, num } from '../lib/util'
 import { rutinaDesdeEntrenamiento, statsEntrenamientoEjercicio } from '../lib/store'
 import { downloadCSV, filasCSV } from '../lib/csv'
 
@@ -19,7 +19,7 @@ export default function EntrenamientoDetail({ ent, onClose }) {
   function guardarPlantilla() {
     const nombre = (plantilla || "").trim()
     if (!nombre) { toast("Escribe un nombre para la plantilla."); return }
-    if (data.rutinas.some(r => r.nombre.trim().toLowerCase() === nombre.toLowerCase())) {
+    if (data.rutinas.some(r => String(r.nombre || "").trim().toLowerCase() === nombre.toLowerCase())) {
       toast("Ya existe una rutina con ese nombre."); return
     }
     const { items, omitidos } = rutinaDesdeEntrenamiento(ent, data.ejercicios)
@@ -51,11 +51,11 @@ export default function EntrenamientoDetail({ ent, onClose }) {
 
   return (
     <Modal open onClose={onClose}>
-      <h3>{escapeHtml(ent.nombre) || "Entrenamiento"} — {formatFecha(ent.fecha)}</h3>
+      <h3>{ent.nombre || "Entrenamiento"} — {formatFecha(ent.fecha)}</h3>
       <p className="modal-sub">
         {ent.ejercicios.length} ejercicios • {seriesTot} series • {formatNum(volumen)} {allCardio ? "min" : "kg"}
         {ent.estrellas?.length ? (
-          <><br /><span className="star">⭐ {ent.estrellas.map(s => `${escapeHtml(s.nombre)} (${escapeHtml(s.tipo)})`).join(", ")}</span></>
+          <><br /><span className="star">⭐ {ent.estrellas.map(s => `${s.nombre} (${s.tipo})`).join(", ")}</span></>
         ) : ""}
       </p>
 
@@ -66,7 +66,7 @@ export default function EntrenamientoDetail({ ent, onClose }) {
         const cardio = ex.tipo === "cardio"
         return (
           <div key={i} style={{ marginTop: 14 }}>
-            <div style={{ fontWeight: 700, marginBottom: 6 }}>{cardio ? "🏃" : "🏋️"} {escapeHtml(ex.nombre)}</div>
+            <div style={{ fontWeight: 700, marginBottom: 6 }}>{cardio ? "🏃" : "🏋️"} {ex.nombre}</div>
             <div className="srow-list">
               {ex.series.map((s, j) => (
                 <div key={j} className={"srow" + (num(s.rpe) >= 5 ? " done" : "")} style={{ marginBottom: 6 }}>
