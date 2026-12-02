@@ -3,6 +3,7 @@
    Layout (Firestore):
      users/{uid}/datos/config        -> { ejercicios, rutinas }
      users/{uid}/entrenamientos/{id} -> entrenamiento (con foto si hay)
+     users/{uid}/informes/{YYYY-MM}  -> informe mensual (ver lib/informes.js)
    En MODO DEMO (sin claves de Firebase) se usa localStorage.
    ============================================================ */
 import { db, isFirebaseConfigured } from '../firebase'
@@ -12,6 +13,7 @@ import {
 import { defaultEjercicios } from './model'
 
 const DEMO_KEY = "gymtrack_demo_v1"
+const DEMO_INFORMES_KEY = "gymtrack_demo_informes_v1"
 
 /* ---------- Backend local (modo demo) ---------- */
 function readDemo() {
@@ -57,10 +59,42 @@ async function localWriteBackup(data) {
 }
 
 async function localClearAll() {
+  localStorage.removeItem(DEMO_INFORMES_KEY)
   localStorage.removeItem(DEMO_KEY)
 }
 
+function localLoadInformes() {
+  try { return JSON.parse(localStorage.getItem(DEMO_INFORMES_KEY) || "[]") } catch { return [] }
+}
+
+function localSaveInformes(informes) {
+  const map = new Map(localLoadInformes().map(i => [i.mes, i]))
+  for (const inf of informes) map.set(inf.mes, inf)
+  try { localStorage.setItem(DEMO_INFORMES_KEY, JSON.stringify([...map.values()])) } catch { /* cuota */ }
+}
+
 /* ---------- Backend Firestore ---------- */
+function informesCol(uid) {
+  return collection(db, "users", uid, "informes")
+}
+
+/* Informes mensuales guardados, ordenados del más reciente al más antiguo */
+export async function loadInformes(uid) {
+  const lista = isFirebaseConfigured
+    ? (await getDocs(informesCol(uid))).docs.map(d => d.data())
+    : localLoadInformes()
+  return lista.sort((a, b) => b.mes.localeCompare(a.mes))
+}
+
+/* Guarda (o sobrescribe) informes mensuales */
+export async function saveInformes(uid, informes) {
+  if (!informes.length) return
+  if (!isFirebaseConfigured) return localSaveInformes(informes)
+  const batch = writeBatch(db)
+  for (const inf of informes) batch.set(doc(db, "users", uid, "informes", inf.mes), inf)
+  await batch.commit()
+}
+
 function configDoc(uid) {
   return doc(db, "users", uid, "datos", "config")
 }
@@ -181,5 +215,7 @@ export async function clearAll(uid) {
   batch.delete(configDoc(uid))
   const existing = await getDocs(entrenamientosCol(uid))
   for (const snap of existing.docs) batch.delete(snap.ref)
+  const informes = await getDocs(informesCol(uid))
+  for (const snap of informes.docs) batch.delete(snap.ref)
   await batch.commit()
 }

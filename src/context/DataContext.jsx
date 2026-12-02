@@ -5,8 +5,9 @@ import { esCardio, num } from '../lib/util'
 import { defaultData, esRespaldo, normalizar, uid } from '../lib/model'
 import { computeRecords } from '../lib/store'
 import { norm } from '../lib/hevy'
+import { generarInforme, informesPendientes } from '../lib/informes'
 import {
-  loadAll, saveConfig, saveEntrenamiento, saveEntrenamientos, deleteEntrenamiento, deleteEntrenamientosBatch, writeBackup, clearAll
+  loadAll, loadInformes, saveInformes, saveConfig, saveEntrenamiento, saveEntrenamientos, deleteEntrenamiento, deleteEntrenamientosBatch, writeBackup, clearAll
 } from '../lib/db'
 
 const DataContext = createContext(null)
@@ -52,6 +53,42 @@ export function DataProvider({ children }) {
   const dataRef = useRef(data)
 
   useEffect(() => { dataRef.current = data }, [data])
+
+  /* ---------- Informes mensuales ---------- */
+  const [informes, setInformes] = useState([])
+  const informesUidRef = useRef(null)
+  useEffect(() => {
+    if (!user) { setInformes([]); informesUidRef.current = null; return }
+    if (status !== "ready" || !dataRef.current) return
+    if (informesUidRef.current === user.uid) return
+    informesUidRef.current = user.uid
+    let cancel = false
+    ;(async () => {
+      try {
+        const existentes = await loadInformes(user.uid)
+        // Cada mes cerrado sin informe (últimos 12) se genera y guarda una vez
+        const nuevos = informesPendientes(dataRef.current.entrenamientos, existentes)
+        if (nuevos.length) await saveInformes(user.uid, nuevos)
+        if (cancel) return
+        setInformes([...existentes, ...nuevos].sort((a, b) => b.mes.localeCompare(a.mes)))
+      } catch {
+        informesUidRef.current = null // reintentar en la próxima carga
+      }
+    })()
+    return () => { cancel = true }
+  }, [user, status])
+
+  // Si llegan entrenamientos de meses sin informe (p. ej. importación Hevy), generarlos
+  const informesCargados = informesUidRef.current === user?.uid
+  const nEnts = data?.entrenamientos?.length ?? 0
+  useEffect(() => {
+    if (!user || !informesCargados || !dataRef.current) return
+    const nuevos = informesPendientes(dataRef.current.entrenamientos, informes)
+    if (!nuevos.length) return
+    setInformes(prev => [...prev, ...nuevos].sort((a, b) => b.mes.localeCompare(a.mes)))
+    saveInformes(user.uid, nuevos).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nEnts])
 
   /* ---------- Carga al iniciar sesión ---------- */
   useEffect(() => {
@@ -327,12 +364,27 @@ export function DataProvider({ children }) {
       return true
     },
 
+    /* Vuelve a generar el informe de un mes con los datos actuales */
+    async regenerarInforme(mes) {
+      const inf = generarInforme(dataRef.current.entrenamientos, mes)
+      if (!inf) { toast("Ese mes ya no tiene entrenamientos."); return false }
+      try {
+        await saveInformes(user.uid, [inf])
+      } catch {
+        toast("No se pudo guardar el informe en la nube.")
+        return false
+      }
+      setInformes(prev => [...prev.filter(i => i.mes !== mes), inf].sort((a, b) => b.mes.localeCompare(a.mes)))
+      return true
+    },
+
     /* Empieza de cero (borra todo lo que haya en la nube para este usuario) */
     async startFresh() {
       try {
         await clearAll(user.uid)
       } catch { /* sin red: se borra igualmente en local */ }
       commit(defaultData())
+      setInformes([])
       setOfferImport(false)
       localStorage.removeItem(LEGACY_KEY)
     }
@@ -345,7 +397,7 @@ export function DataProvider({ children }) {
     [entKey]
   )
 
-  const value = { data, status, offerImport, records, ...actions }
+  const value = { data, status, offerImport, records, informes, ...actions }
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>
 }
 

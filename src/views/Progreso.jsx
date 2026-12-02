@@ -3,6 +3,7 @@ import { useData } from '../context/DataContext'
 import { esCardio, formatNum, toISO } from '../lib/util'
 import { ejerciciosConFrecuencia, statsEntrenamientoEjercicio } from '../lib/store'
 import LineChart from '../components/charts/LineChart'
+import InformesMensuales from '../components/InformesMensuales'
 
 const FRECUENTE_MIN = 10
 
@@ -95,6 +96,11 @@ export default function Progreso() {
           {puntos.length ? <LineChart puntos={puntos} nombre={ejActual?.nombre || ""} titulo={titulo} frecuente={esFrecuente} /> : <div className="empty">Sin datos para este ejercicio{rango !== "all" ? ` en ${rangoLabel.toLowerCase()}` : ""}.</div>}
         </div>
         </>}
+      </div>
+
+      <div className="card">
+        <h3>📑 Informes mensuales</h3>
+        <InformesMensuales />
       </div>
 
       <div className="card">

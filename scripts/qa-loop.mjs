@@ -19,6 +19,7 @@ const TESTS = [
   { name: "novice", script: "novice.mjs", expect: 14 },
   { name: "calendar+suggestion", script: "test-calendar-suggestion.mjs", expect: 11 },
   { name: "calendario-muneco", script: "test-calendario-muneco.mjs", expect: 12 },
+  { name: "informes", script: "test-informes.mjs", expect: 8 },
 ]
 
 const results = []
