@@ -138,6 +138,19 @@ export function detallePartesSemana(entrenamientos) {
   return { ini, fin, ...detallePartes(entrenamientos, ent => ent.fecha >= ini && ent.fecha < fin) }
 }
 
+/* Snacks de movimiento: mini-entrenamientos predefinidos de una serie */
+export const SNACKS = [
+  { id: "ex-snack-flexiones", nombre: "Flexiones", grupo: "pecho", reps: 10 },
+  { id: "ex-snack-sentadillas", nombre: "Sentadillas", grupo: "pierna-anterior", reps: 15 },
+  { id: "ex-snack-abdominales", nombre: "Abdominales", grupo: "core", reps: 15 },
+  { id: "ex-snack-molino", nombre: "Hombros de molino", grupo: "brazos", reps: 20 }
+]
+
+/* ¿Es un snack de movimiento? */
+export function esSnack(ent) {
+  return !!ent.snack
+}
+
 /* ¿El entrenamiento incluye baile? */
 export function incluyeBaile(ent) {
   return (ent.ejercicios || []).some(ex =>

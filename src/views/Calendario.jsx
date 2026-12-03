@@ -3,7 +3,7 @@ import { useData } from '../context/DataContext'
 import {
   OBJETIVO_SEMANAL, formatFecha, formatNum, monthKey, monthLabel, parseDate, prevMonthKey, toISO, today
 } from '../lib/util'
-import { statsMes, detallePartesRango, detallePartesSemana, incluyeBaile } from '../lib/store'
+import { statsMes, detallePartesRango, detallePartesSemana, incluyeBaile, esSnack } from '../lib/store'
 import PixelBody from '../components/charts/PixelBody'
 import EjerciciosContabilizados from '../components/EjerciciosContabilizados'
 import Heptagon from '../components/charts/Heptagon'
@@ -55,6 +55,7 @@ export default function Calendario() {
         <div className="cal-legend">
           <span><i style={{ background: "var(--accent)" }} />Entreno</span>
           <span><i style={{ background: "var(--accent-2)" }} />Incluye baile</span>
+          <span><i style={{ background: "var(--snack)" }} />Solo snacks</span>
         </div>
       </div>
 
@@ -99,10 +100,12 @@ function Grid({ mk, onDay }) {
 
   const porDia = {}
   const baileDia = {}
+  const noSnackDia = {}
   for (const ent of data.entrenamientos) {
     if (!ent.fecha.startsWith(mk)) continue
     porDia[ent.fecha] = (porDia[ent.fecha] || 0) + 1
     if (incluyeBaile(ent)) baileDia[ent.fecha] = true
+    if (!esSnack(ent)) noSnackDia[ent.fecha] = true
   }
 
   const celdas = []
@@ -118,7 +121,7 @@ function Grid({ mk, onDay }) {
     celdas.push(
       <div
         key={fecha}
-        className={"cal-day" + (esHoy ? " today" : "") + (count ? " workout" : "") + (baileDia[fecha] ? " dance" : "")}
+        className={"cal-day" + (esHoy ? " today" : "") + (count ? " workout" : "") + (baileDia[fecha] ? " dance" : "") + (count && !noSnackDia[fecha] ? " snack" : "")}
         onClick={() => count && onDay(fecha)}
       >
         <span>{d}</span>

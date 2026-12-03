@@ -5,7 +5,7 @@ import {
   calc1RM, esCardio, formatFecha, formatNum, mevDe, num,
   parteById, resizeImage, semanaActual, today
 } from '../lib/util'
-import { getHistoricalBest, seriesSemana, statsEntrenamientoEjercicio } from '../lib/store'
+import { getHistoricalBest, seriesSemana, statsEntrenamientoEjercicio, SNACKS } from '../lib/store'
 import { uid, descansoDefault } from '../lib/model'
 import { useReorder } from '../lib/useReorder'
 import Modal from '../components/Modal'
@@ -235,9 +235,32 @@ export default function Entrenamiento() {
     }
   }
 
+  async function guardarSnack(snack) {
+    const ent = {
+      id: uid(),
+      fecha: today(),
+      nombre: "Snack: " + snack.nombre,
+      foto: null,
+      snack: true,
+      ejercicios: [{
+        ejercicioId: snack.id,
+        nombre: snack.nombre,
+        grupo: snack.grupo,
+        tipo: "fuerza",
+        series: [{ peso: 0, reps: snack.reps, rpe: null }]
+      }],
+      estrellas: []
+    }
+    await saveEntrenamiento(ent)
+    toast(`🍿 Snack guardado: ${snack.nombre}`)
+  }
+
   if (!sesion) {
     return (
-      <StartForm rutinas={data.rutinas} onStart={iniciarSesion} />
+      <>
+        <StartForm rutinas={data.rutinas} onStart={iniciarSesion} />
+        <SnacksCard onSnack={guardarSnack} />
+      </>
     )
   }
 
@@ -363,6 +386,30 @@ function StartForm({ rutinas, onStart }) {
         ) : ""}
       </div>
     </>
+  )
+}
+
+function SnacksCard({ onSnack }) {
+  const [guardando, setGuardando] = useState(null)
+
+  async function pulsar(s) {
+    if (guardando) return
+    setGuardando(s.id)
+    try { await onSnack(s) } finally { setGuardando(null) }
+  }
+
+  return (
+    <div className="card snacks-card">
+      <h3>🍿 Snacks de movimiento</h3>
+      <p className="muted" style={{ fontSize: 13 }}>Una serie rápida que se guarda al instante en el día de hoy.</p>
+      <div className="snacks-grid">
+        {SNACKS.map(s => (
+          <button key={s.id} className="btn snack-btn" disabled={!!guardando} onClick={() => pulsar(s)}>
+            {s.nombre}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 

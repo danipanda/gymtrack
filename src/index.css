@@ -11,6 +11,7 @@
   --accent-3: #f59e0b;
   --danger: #f4516c;
   --star: #ffd54a;
+  --snack: #b18cff;
   --radius: 12px;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
@@ -257,6 +258,8 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
 .cal-day.workout.dance { background: linear-gradient(145deg, #145a43, #0e3b2d); border-color: var(--accent-2); }
 .cal-day .cal-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: block; }
 .cal-day.dance .cal-dot { background: var(--accent-2); }
+.cal-day.workout.snack { background: linear-gradient(145deg, #4a2f7a, #33205a); border-color: var(--snack); }
+.cal-day.snack .cal-dot { background: var(--snack); }
 .cal-legend { display: flex; gap: 14px; justify-content: center; margin-top: 10px; font-size: 12px; color: var(--text-dim); }
 .cal-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 
@@ -1039,3 +1042,8 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
   cursor: help;
   flex-shrink: 0;
 }
+
+/* ---------- Snacks de movimiento ---------- */
+.snacks-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; }
+.snack-btn { background: rgba(177, 140, 255, 0.12); border: 1px solid var(--snack); color: var(--text); }
+.snack-btn:hover:not(:disabled) { background: var(--snack); color: #1a0f33; }
