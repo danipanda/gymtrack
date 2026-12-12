@@ -3,7 +3,7 @@ import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import { PARTES, formatFecha, formatNum, monthLabel, prevMonthKey, toISO } from '../lib/util'
 import Heptagon from './charts/Heptagon'
-import { colorRatio } from './charts/PixelBody'
+import { colorRatio } from './charts/MurataBody'
 
 /* Informes mensuales guardados (uno por mes cerrado, últimos 12 meses) */
 export default function InformesMensuales() {

@@ -71,14 +71,14 @@ try {
 
   // Muñeco: pecho 10/10 → verde, espalda 0 → rojo
   const fill = await page.evaluate(() => {
-    const f = (p) => document.querySelector(`.pixel-body g[data-parte="${p}"] rect`)?.getAttribute("fill")
+    const f = (p) => document.querySelector(`.cuerpo-body g[data-parte="${p}"] path`)?.getAttribute("fill")
     return { pecho: f("pecho"), espalda: f("espalda"), brazos: f("brazos"), cardio: f("cardio") }
   })
   check(fill.pecho === "rgb(34,197,94)", "Pecho 10/10 en verde: " + fill.pecho)
   check(fill.espalda === "rgb(239,68,68)", "Espalda 0 en rojo: " + fill.espalda)
   console.log("  brazos(4/8):", fill.brazos, " cardio(1/3):", fill.cardio)
-  const pierna = await page.$eval(".pixel-row:nth-child(4) .vl", el => el.textContent)
-  const cardioCore = await page.$$eval(".pixel-row .vl", els => [els[5].textContent, els[6].textContent])
+  const pierna = await page.$eval(".cuerpo-row:nth-child(4) .vl", el => el.textContent)
+  const cardioCore = await page.$$eval(".cuerpo-row .vl", els => [els[5].textContent, els[6].textContent])
   check(cardioCore[0] === "1/3" && cardioCore[1] === "0/6", "Cardio sin grupo cuenta en Cardio, no en Core: " + cardioCore)
   check(titulos.some(t => t.includes("últimos 30 días")), "Series por parte corporal = últimos 30 días")
   check(pierna === "0/10", "Pierna anterior de la semana pasada no cuenta (" + pierna + ")")
@@ -86,7 +86,7 @@ try {
   await page.screenshot({ path: `${OUT}/muneco.png`, fullPage: true })
 
   // Click en zona del muñeco → lista
-  await page.evaluate(() => document.querySelector('.pixel-body g[data-parte="brazos"]').dispatchEvent(new MouseEvent("click", { bubbles: true })))
+  await page.evaluate(() => document.querySelector('.cuerpo-body g[data-parte="brazos"]').dispatchEvent(new MouseEvent("click", { bubbles: true })))
   await page.waitForSelector(".contab-row")
   const lista = await page.$$eval(".modal .contab-row", rs => rs.map(r => r.textContent))
   check(lista.length === 1 && lista[0].includes("Curl & press"), "Lista brazos semana (sin doble escape): " + lista.join(" / "))

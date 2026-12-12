@@ -19,43 +19,44 @@ function playBeep() {
   } catch { /* sin audio */ }
 }
 
-export default function RestTimer({ duration, onConfirm, onDismiss }) {
+/* Cada descanso nuevo se monta con otra `key`; ±15 s mueve la hora de fin. */
+export default function RestTimer({ duration, onDismiss }) {
   const [remaining, setRemaining] = useState(duration)
   const [elapsed, setElapsed] = useState(false)
-  const intervalRef = useRef(null)
-  const startRef = useRef(Date.now())
-
-  useEffect(() => {
-    startRef.current = Date.now()
-    setRemaining(duration)
-    setElapsed(false)
-  }, [duration])
+  const [total, setTotal] = useState(duration)
+  const finRef = useRef(null)
+  if (finRef.current === null) finRef.current = Date.now() + duration * 1000
 
   useEffect(() => {
     if (elapsed) return
-    intervalRef.current = setInterval(() => {
-      const sec = Math.floor((Date.now() - startRef.current) / 1000)
-      const left = Math.max(0, duration - sec)
+    const id = setInterval(() => {
+      const left = segundosRestantes()
       setRemaining(left)
       if (left <= 0) {
-        clearInterval(intervalRef.current)
+        clearInterval(id)
         setElapsed(true)
         playBeep()
       }
     }, 250)
-    return () => clearInterval(intervalRef.current)
-  }, [duration, elapsed])
+    return () => clearInterval(id)
+  }, [elapsed])
+
+  function segundosRestantes() {
+    return Math.max(0, Math.ceil((finRef.current - Date.now()) / 1000))
+  }
 
   function adjust(delta) {
-    const newDur = Math.max(15, duration + delta)
-    const elapsedSec = Math.floor((Date.now() - startRef.current) / 1000)
-    onConfirm(newDur)
-    startRef.current = Date.now() - (elapsedSec * 1000)
+    if (elapsed && delta < 0) return
+    finRef.current = Math.max(Date.now(), finRef.current) + delta * 1000
+    const left = segundosRestantes()
+    setRemaining(left)
+    setTotal(t => Math.max(left, t + delta))
+    if (left > 0) setElapsed(false)
   }
 
   const mins = Math.floor(remaining / 60)
   const secs = remaining % 60
-  const pct = duration > 0 ? (remaining / duration) * 100 : 0
+  const pct = total > 0 ? (remaining / total) * 100 : 0
 
   return (
     <Modal open onClose={onDismiss}>

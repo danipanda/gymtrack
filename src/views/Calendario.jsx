@@ -4,7 +4,7 @@ import {
   OBJETIVO_SEMANAL, formatFecha, formatNum, monthKey, monthLabel, parseDate, prevMonthKey, toISO, today
 } from '../lib/util'
 import { statsMes, detallePartesRango, detallePartesSemana, incluyeBaile, esSnack } from '../lib/store'
-import PixelBody from '../components/charts/PixelBody'
+import MurataBody from '../components/charts/MurataBody'
 import EjerciciosContabilizados from '../components/EjerciciosContabilizados'
 import Heptagon from '../components/charts/Heptagon'
 import EntrenamientoDetail from '../components/EntrenamientoDetail'
@@ -238,7 +238,7 @@ function Muneco() {
       <p className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
         {periodo}. Cada parte se colorea de rojo a verde según las series semanales recomendadas. Se reinicia cada lunes. Pulsa una parte para ver sus ejercicios.
       </p>
-      <PixelBody total={total} sel={sel} onParte={setSel} />
+      <MurataBody total={total} sel={sel} onParte={setSel} />
       <EjerciciosContabilizados parte={sel} items={sel ? items[sel] : null}
         periodo={periodo} objetivo={sel ? OBJETIVO_SEMANAL[sel] : null} onClose={() => setSel(null)} />
     </>

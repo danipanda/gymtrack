@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import {
@@ -14,14 +15,38 @@ import EjercicioOptions from '../components/EjercicioOptions'
 import RestTimer from '../components/RestTimer'
 import RestConfigModal from '../components/RestConfigModal'
 
+/* Sesión en curso: se guarda en este dispositivo para no perderla al cambiar
+   de pestaña, recargar o cerrar la app. Se borra al finalizar o descartar. */
+function leerSesion(clave) {
+  try {
+    const s = JSON.parse(localStorage.getItem(clave))
+    return s?.id && s.fecha && Array.isArray(s.items) ? s : null
+  } catch { return null }
+}
+
+function guardarSesion(clave, sesion) {
+  try {
+    if (sesion) localStorage.setItem(clave, JSON.stringify(sesion))
+    else localStorage.removeItem(clave)
+  } catch { /* cuota llena: la sesión sigue en memoria */ }
+}
+
+/* ¿La serie cuenta? Fuerza: basta con reps (0 kg = peso corporal). Cardio: minutos. */
+function serieValida(ser, cardio) {
+  return cardio ? num(ser.peso) > 0 : num(ser.peso) >= 0 && num(ser.reps) > 0
+}
+
 export default function Entrenamiento() {
+  const { user } = useAuth()
+  const claveSesion = `gymtrack_sesion_v1_${user.uid}`
   const { data, saveEntrenamiento, addEjercicio, updateEjercicio } = useData()
   const toast = useToast()
-  const [sesion, setSesion] = useState(null)
+  const [sesion, setSesion] = useState(() => leerSesion(claveSesion))
+  useEffect(() => { guardarSesion(claveSesion, sesion) }, [claveSesion, sesion])
   const [showAdd, setShowAdd] = useState(false)
   const [finish, setFinish] = useState(null) // { foto }
   const [recordsModal, setRecordsModal] = useState(null) // { estrellas }
-  const [timer, setTimer] = useState(null) // { itemId, remaining, duration }
+  const [timer, setTimer] = useState(null) // { itemId, duration, key }
   const [reorderMode, setReorderMode] = useState(false)
   // Al terminar/cancelar la sesión, o si quedan <2 ejercicios, salir del modo reordenar
   const nItems = sesion?.items.length ?? 0
@@ -50,7 +75,7 @@ export default function Entrenamiento() {
     if (sesion) {
       const { ini, fin } = semanaActual()
       if (sesion.fecha >= ini && sesion.fecha < fin) {
-        for (const it of sesion.items) if (it.grupo === grupo) n += it.series.filter(s => num(s.peso) > 0 && num(s.reps) > 0).length
+        for (const it of sesion.items) if (it.grupo === grupo) n += it.series.filter(s => serieValida(s, esCardio(it.tipo))).length
       }
     }
     return n
@@ -151,16 +176,6 @@ export default function Entrenamiento() {
     setTimer({ itemId, duration: duracion, key: Date.now() })
   }
 
-  function adjustTimer(delta) {
-    setTimer(t => {
-      if (!t) return t
-      const newDur = Math.max(15, t.duration + delta)
-      return { ...t, duration: newDur, key: Date.now() }
-    })
-  }
-
-  function dismissTimer() { setTimer(null) }
-
   function updateDescanso(itemId, newDescanso) {
     setSesion(s => ({
       ...s,
@@ -185,16 +200,26 @@ export default function Entrenamiento() {
     const s = sesion
     if (!s) return
     const esCardioItem = item => esCardio(item.tipo)
-    const ejercicios = s.items
+    // Sin peso escrito vale el de la última vez, que es el que se ve en la casilla
+    const items = s.items.map(item => {
+      if (esCardioItem(item)) return item
+      const previos = ultimosValores(data.entrenamientos, item.ejercicioId, item.nombre, "peso")
+      return {
+        ...item,
+        series: item.series.map((ser, i) =>
+          ser.peso === "" || ser.peso == null ? { ...ser, peso: num(previos?.[i]) } : ser)
+      }
+    })
+    const sinReps = items.reduce((n, item) => n + (esCardioItem(item) ? 0 :
+      item.series.filter((ser, i) => num(s.items.find(x => x.id === item.id).series[i].peso) > 0 && !serieValida(ser, false)).length), 0)
+    const ejercicios = items
       .map(item => ({
         ejercicioId: item.ejercicioId,
         nombre: item.nombre,
         grupo: item.grupo || "",
         tipo: item.tipo || "fuerza",
         series: item.series
-          .filter(ser => esCardioItem(item)
-            ? num(ser.peso) > 0
-            : num(ser.peso) > 0 && num(ser.reps) > 0)
+          .filter(ser => serieValida(ser, esCardioItem(item)))
           .map(ser => ({
             peso: num(ser.peso),
             reps: esCardioItem(item) ? Math.max(1, num(ser.reps) || 1) : num(ser.reps),
@@ -224,10 +249,13 @@ export default function Entrenamiento() {
     }
 
     const ent = { id: s.id, fecha: s.fecha, nombre: s.nombre || "", foto: foto || null, ejercicios, estrellas }
-    await saveEntrenamiento(ent)
+    const guardado = saveEntrenamiento(ent)
+    guardarSesion(claveSesion, null) // ya está en los datos locales
+    await guardado
     setSesion(null)
     setFinish(null)
     toast("Entrenamiento guardado ✓")
+    if (sinReps) toast(`${sinReps} serie(s) sin repeticiones no se han guardado.`)
 
     if (estrellas.length) {
       setRecordsModal(estrellas)
@@ -338,9 +366,6 @@ export default function Entrenamiento() {
         <RestTimer
           key={timer.key}
           duration={timer.duration}
-          onConfirm={(newDur) => {
-            setTimer(t => t ? { ...t, duration: newDur, key: Date.now() } : t)
-          }}
           onDismiss={() => setTimer(null)}
         />
       )}
