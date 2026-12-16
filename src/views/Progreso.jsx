@@ -135,8 +135,11 @@ function seriesDatos(entrenamientos, key, metrica) {
 
 function Records({ records }) {
   const { data } = useData()
-  const keys = Object.keys(records).sort((a, b) =>
-    (data.ejercicios.find(e => e.id === a)?.nombre || a).localeCompare(data.ejercicios.find(e => e.id === b)?.nombre || b, "es"))
+  // Ejercicios que ya no están en el catálogo: el nombre con que se guardaron en el historial
+  const nombreHist = {}
+  for (const ent of data.entrenamientos) for (const ex of ent.ejercicios) nombreHist[ex.ejercicioId || ex.nombre] = ex.nombre
+  const nombreDe = (key) => data.ejercicios.find(e => e.id === key)?.nombre || nombreHist[key] || key
+  const keys = Object.keys(records).sort((a, b) => nombreDe(a).localeCompare(nombreDe(b), "es"))
 
   if (!keys.length) return <div className="empty">Todavía no hay récords registrados.</div>
 
@@ -144,7 +147,7 @@ function Records({ records }) {
     <div className="record-list">
       {keys.map(key => {
         const ej = data.ejercicios.find(e => e.id === key)
-        const nombre = ej?.nombre || key
+        const nombre = nombreDe(key)
         const r = records[key]
         const cardio = esCardio(ej?.tipo)
         return (

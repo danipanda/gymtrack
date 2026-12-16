@@ -51,6 +51,7 @@ async function localDeleteEntrenamiento(id) {
 }
 
 async function localWriteBackup(data) {
+  localStorage.removeItem(DEMO_INFORMES_KEY) // se regeneran con los datos nuevos
   writeDemo({
     ejercicios: data.ejercicios || [],
     rutinas: data.rutinas || [],
@@ -175,7 +176,8 @@ export async function deleteEntrenamientosBatch(uid, ids) {
   }
 }
 
-/* Sustituye todos los datos del usuario por un respaldo (importación) */
+/* Sustituye todos los datos del usuario por un respaldo (importación).
+   Borra también los informes mensuales: se calcularon con los datos anteriores. */
 export async function writeBackup(uid, data) {
   if (!isFirebaseConfigured) return localWriteBackup(data)
 
@@ -196,6 +198,13 @@ export async function writeBackup(uid, data) {
     deleteChunks.push(Promise.all(deletes.slice(i, i + BATCH_LIMIT)))
   }
   await Promise.all(deleteChunks)
+
+  const informes = await getDocs(informesCol(uid))
+  for (let i = 0; i < informes.docs.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(db)
+    for (const snap of informes.docs.slice(i, i + BATCH_LIMIT)) batch.delete(snap.ref)
+    await batch.commit()
+  }
 
   const ents = data.entrenamientos || []
   for (let i = 0; i < ents.length; i += BATCH_LIMIT) {

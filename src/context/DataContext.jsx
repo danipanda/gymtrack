@@ -303,6 +303,10 @@ export function DataProvider({ children }) {
       try {
         const norm = normalizar(obj)
         await writeBackup(user.uid, norm)
+        // Los informes se borraron con el respaldo: se regeneran con los datos importados
+        const nuevos = informesPendientes(norm.entrenamientos, [])
+        setInformes(nuevos.sort((a, b) => b.mes.localeCompare(a.mes)))
+        if (nuevos.length) saveInformes(user.uid, nuevos).catch(() => {})
         commit(norm)
         setOfferImport(false)
         return true

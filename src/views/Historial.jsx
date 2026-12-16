@@ -3,7 +3,7 @@ import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import { formatDuracion, formatFecha, formatNum, monthLabel, num, today } from '../lib/util'
 import { filasCSV, downloadCSV, downloadJSON } from '../lib/csv'
-import { esRespaldo } from '../lib/model'
+import { esRespaldo, SCHEMA_VERSION } from '../lib/model'
 import { parseHevy } from '../lib/hevy'
 import EntrenamientoDetail from '../components/EntrenamientoDetail'
 import Modal from '../components/Modal'
@@ -52,7 +52,8 @@ export default function Historial() {
   }
 
   function exportarRespaldo() {
-    downloadJSON(`gymtrack_respaldo_${today()}.json`, JSON.stringify(data, null, 2))
+    // Con la versión, al importarlo no se repiten migraciones (que reañadirían ejercicios borrados)
+    downloadJSON(`gymtrack_respaldo_${today()}.json`, JSON.stringify({ ...data, schemaVersion: SCHEMA_VERSION }, null, 2))
     toast("Respaldo descargado ✓")
   }
 
