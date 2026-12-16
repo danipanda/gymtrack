@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
-import { formatFecha, formatNum, monthLabel, num, today } from '../lib/util'
+import { formatDuracion, formatFecha, formatNum, monthLabel, num, today } from '../lib/util'
 import { filasCSV, downloadCSV, downloadJSON } from '../lib/csv'
 import { esRespaldo } from '../lib/model'
 import { parseHevy } from '../lib/hevy'
@@ -147,6 +147,7 @@ export default function Historial() {
                   <div className="date">📅 {formatFecha(ent.fecha)}{ent.nombre ? ` — ${ent.nombre}` : ""}</div>
                   <div className="sub">
                     {ent.ejercicios.length} ejercicios • {seriesTot} series • {formatNum(volumen)} {allCardio ? "min" : "kg"} volumen
+                    {ent.duracion ? <> • ⏱ {formatDuracion(ent.duracion)}</> : ""}
                     {ent.estrellas?.length ? <> • <span className="star">{ent.estrellas.length} ⭐</span></> : ""}
                   </div>
                 </div>

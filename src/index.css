@@ -1049,3 +1049,8 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
 .snacks-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; }
 .snack-btn { background: rgba(177, 140, 255, 0.12); border: 1px solid var(--snack); color: var(--text); }
 .snack-btn:hover:not(:disabled) { background: var(--snack); color: #1a0f33; }
+
+/* Cronómetro del entrenamiento en curso */
+.crono-sesion { display: flex; align-items: center; gap: 10px; margin: -10px 0 16px; }
+.crono-tiempo { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+.crono-sesion.pausado .crono-tiempo { color: var(--text-dim); }

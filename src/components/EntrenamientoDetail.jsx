@@ -2,19 +2,30 @@ import { useEffect, useState } from 'react'
 import Modal from './Modal'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
-import { formatFecha, formatNum, num } from '../lib/util'
-import { rutinaDesdeEntrenamiento, statsEntrenamientoEjercicio } from '../lib/store'
+import { formatDuracion, formatFecha, formatNum, num } from '../lib/util'
+import { esSnack, rutinaDesdeEntrenamiento, statsEntrenamientoEjercicio } from '../lib/store'
 import { downloadCSV, filasCSV } from '../lib/csv'
 
 /* Modal de detalle de un entrenamiento (usado en Calendario e Historial) */
-export default function EntrenamientoDetail({ ent, onClose }) {
-  const { data, deleteEntrenamiento, saveRutina } = useData()
+export default function EntrenamientoDetail({ ent: entProp, onClose }) {
+  const { data, deleteEntrenamiento, saveRutina, saveEntrenamiento } = useData()
   const toast = useToast()
   const [plantilla, setPlantilla] = useState(null) // nombre en edición o null
+  const [minutos, setMinutos] = useState(null)     // duración en edición o null
 
-  useEffect(() => { setPlantilla(null) }, [ent?.id])
+  useEffect(() => { setPlantilla(null); setMinutos(null) }, [entProp?.id])
 
-  if (!ent) return null
+  if (!entProp) return null
+  // La versión guardada, para ver al momento los cambios hechos aquí
+  const ent = data.entrenamientos.find(e => e.id === entProp.id) || entProp
+
+  async function guardarDuracion() {
+    const m = num(minutos)
+    if (m < 0) { toast("La duración no puede ser negativa."); return }
+    setMinutos(null)
+    await saveEntrenamiento({ ...ent, duracion: m > 0 ? Math.round(m * 60) : null })
+    toast("Duración guardada ✓")
+  }
 
   function guardarPlantilla() {
     const nombre = (plantilla || "").trim()
@@ -58,6 +69,27 @@ export default function EntrenamientoDetail({ ent, onClose }) {
           <><br /><span className="star">⭐ {ent.estrellas.map(s => `${s.nombre} (${s.tipo})`).join(", ")}</span></>
         ) : ""}
       </p>
+
+      {!esSnack(ent) && (minutos === null ? (
+        <p className="modal-sub" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          ⏱ {ent.duracion ? <b>{formatDuracion(ent.duracion)}</b> : <span className="muted">Sin duración</span>}
+          <button type="button" className="btn btn-sm btn-ghost"
+            onClick={() => setMinutos(ent.duracion ? String(Math.round(ent.duracion / 60)) : "")}>
+            ✏️ {ent.duracion ? "Editar" : "Añadir"}
+          </button>
+        </p>
+      ) : (
+        <div className="btn-row" style={{ gap: 8, alignItems: "flex-end", marginBottom: 12 }}>
+          <div className="field" style={{ maxWidth: 140, margin: 0 }}>
+            <label>⏱ Duración (min)</label>
+            <input type="number" inputMode="numeric" min="0" autoFocus value={minutos}
+              onChange={(e) => setMinutos(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") guardarDuracion() }} />
+          </div>
+          <button className="btn btn-primary btn-sm" onClick={guardarDuracion}>Guardar</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => setMinutos(null)}>Cancelar</button>
+        </div>
+      ))}
 
       {ent.foto ? <img className="photo-preview" src={ent.foto} alt="Foto del entrenamiento" /> : null}
 

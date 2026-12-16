@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import {
-  calc1RM, esCardio, formatFecha, formatNum, mevDe, num,
+  calc1RM, cronoTranscurrido, esCardio, formatFecha, formatNum, formatReloj, mevDe, num,
   parteById, resizeImage, semanaActual, today
 } from '../lib/util'
 import { getHistoricalBest, seriesSemana, statsEntrenamientoEjercicio, SNACKS } from '../lib/store'
@@ -20,7 +20,9 @@ import RestConfigModal from '../components/RestConfigModal'
 function leerSesion(clave) {
   try {
     const s = JSON.parse(localStorage.getItem(clave))
-    return s?.id && s.fecha && Array.isArray(s.items) ? s : null
+    if (!(s?.id && s.fecha && Array.isArray(s.items))) return null
+    // Sesiones empezadas antes de existir el cronómetro: cuenta desde ahora
+    return s.crono ? s : { ...s, crono: { acumulado: 0, desde: Date.now() } }
   } catch { return null }
 }
 
@@ -67,7 +69,7 @@ export default function Entrenamiento() {
         items.push({ id: uid(), ejercicioId: ej.id, nombre: ej.nombre, grupo: ej.grupo || "", tipo: ej.tipo || "fuerza", descanso: ej.descanso || 120, series })
       }
     }
-    setSesion({ id: uid(), fecha, nombre, items })
+    setSesion({ id: uid(), fecha, nombre, items, crono: { acumulado: 0, desde: Date.now() } })
   }
 
   function seriesSemanaSesion(grupo) {
@@ -193,10 +195,20 @@ export default function Entrenamiento() {
       toast("Añade al menos un ejercicio con series antes de finalizar.")
       return
     }
-    setFinish({ foto: null })
+    setFinish({ minutos: Math.max(1, Math.round(cronoTranscurrido(sesion.crono) / 60000)) })
   }
 
-  async function finalizar(foto) {
+  function alternarCrono() {
+    setSesion(s => {
+      const c = s.crono || { acumulado: 0, desde: null }
+      const ahora = Date.now()
+      return { ...s, crono: c.desde
+        ? { acumulado: cronoTranscurrido(c, ahora), desde: null }
+        : { acumulado: c.acumulado, desde: ahora } }
+    })
+  }
+
+  async function finalizar(foto, minutos) {
     const s = sesion
     if (!s) return
     const esCardioItem = item => esCardio(item.tipo)
@@ -248,7 +260,8 @@ export default function Entrenamiento() {
       }
     }
 
-    const ent = { id: s.id, fecha: s.fecha, nombre: s.nombre || "", foto: foto || null, ejercicios, estrellas }
+    const duracion = num(minutos) > 0 ? Math.round(num(minutos) * 60) : null
+    const ent = { id: s.id, fecha: s.fecha, nombre: s.nombre || "", foto: foto || null, duracion, ejercicios, estrellas }
     const guardado = saveEntrenamiento(ent)
     guardarSesion(claveSesion, null) // ya está en los datos locales
     await guardado
@@ -303,6 +316,7 @@ export default function Entrenamiento() {
             {sesion.nombre ? <> — <b>{sesion.nombre}</b></> : ""}
             • {sesion.items.length} ejercicios • {totalSeries} series
           </p>
+          <CronoSesion crono={sesion.crono} onToggle={alternarCrono} />
         </div>
         <div className="flex-between" style={{ gap: 8 }}>
           {(sesion.items.length >= 2 || reorderMode) && (
@@ -354,11 +368,13 @@ export default function Entrenamiento() {
         />
       )}
 
-      <FinishModal
-        finish={finish}
-        onClose={() => setFinish(null)}
-        onSave={finalizar}
-      />
+      {finish && (
+        <FinishModal
+          finish={finish}
+          onClose={() => setFinish(null)}
+          onSave={finalizar}
+        />
+      )}
 
       <RecordsModal records={recordsModal} onClose={() => setRecordsModal(null)} />
 
@@ -666,9 +682,30 @@ function AddExerciseModal({ ejercicios, entrenamientos, seriesSemanaSesion, onCl
   )
 }
 
+/* Cronómetro de la sesión: se calcula por la hora, así que sigue contando
+   con la app cerrada. Pausar acumula lo transcurrido. */
+function CronoSesion({ crono, onToggle }) {
+  const [, setTick] = useState(0)
+  const enMarcha = !!crono?.desde
+  useEffect(() => {
+    if (!enMarcha) return
+    const t = setInterval(() => setTick(n => n + 1), 1000)
+    return () => clearInterval(t)
+  }, [enMarcha])
+  return (
+    <div className={"crono-sesion" + (enMarcha ? "" : " pausado")}>
+      <span className="crono-tiempo" aria-label="Tiempo de entrenamiento">⏱ {formatReloj(cronoTranscurrido(crono))}</span>
+      <button type="button" className="btn btn-sm btn-ghost" onClick={onToggle}>
+        {enMarcha ? "⏸ Pausar" : "▶ Reanudar"}
+      </button>
+    </div>
+  )
+}
+
 function FinishModal({ finish, onClose, onSave }) {
   const toast = useToast()
   const [foto, setFoto] = useState(null)
+  const [minutos, setMinutos] = useState(String(finish.minutos))
 
   async function onFile(e) {
     const file = e.target.files[0]
@@ -682,14 +719,18 @@ function FinishModal({ finish, onClose, onSave }) {
   }
 
   return (
-    <Modal open={!!finish} onClose={onClose}>
+    <Modal open onClose={onClose}>
       <h3>📸 Entrenamiento completado</h3>
+      <div className="field" style={{ maxWidth: 160 }}>
+        <label>⏱ Duración (min)</label>
+        <input type="number" inputMode="numeric" min="0" value={minutos} onChange={(e) => setMinutos(e.target.value)} />
+      </div>
       <p className="modal-sub">Opcional: adjunta una foto del entrenamiento.</p>
       <input type="file" accept="image/*" onChange={onFile} />
       {foto && <img className="photo-preview" src={foto} alt="Vista previa" />}
       <div className="modal-actions">
-        <button className="btn btn-ghost" onClick={() => onSave(null)}>Guardar sin foto</button>
-        <button className="btn btn-success" onClick={() => onSave(foto)}>Guardar con foto 📷</button>
+        <button className="btn btn-ghost" onClick={() => onSave(null, minutos)}>Guardar sin foto</button>
+        <button className="btn btn-success" onClick={() => onSave(foto, minutos)}>Guardar con foto 📷</button>
       </div>
     </Modal>
   )

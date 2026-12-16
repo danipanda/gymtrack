@@ -89,6 +89,26 @@ export function formatNum(n) {
 
 export function num(v) { return Number(v) || 0 }
 
+/* Duración guardada (segundos) → "45 min" / "1 h 05 min" */
+export function formatDuracion(seg) {
+  const min = Math.round(num(seg) / 60)
+  if (min < 60) return `${min} min`
+  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`
+}
+
+/* Reloj H:MM:SS / M:SS a partir de milisegundos */
+export function formatReloj(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = String(s % 60).padStart(2, "0")
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`
+}
+
+/* Cronómetro de la sesión: { acumulado: ms, desde: timestamp | null (pausado) } */
+export function cronoTranscurrido(crono, ahora = Date.now()) {
+  if (!crono) return 0
+  return num(crono.acumulado) + (crono.desde ? Math.max(0, ahora - crono.desde) : 0)
+}
+
 export function escapeHtml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")

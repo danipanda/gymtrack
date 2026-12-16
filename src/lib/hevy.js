@@ -55,6 +55,23 @@ function parseHevyDate(str) {
   return `${m[3]}-${pad(mes + 1)}-${pad(d)}`
 }
 
+/* "29 jul 2026, 18:09" → milisegundos (solo para restar inicio y fin) */
+function parseHevyMs(str) {
+  const m = String(str || "").trim().match(/^(\d{1,2})\s+([a-z]{3})[a-z.]*\s+(\d{4}),?\s+(\d{1,2}):(\d{2})/i)
+  if (!m) return null
+  const mes = MESES[m[2].toLowerCase()]
+  if (mes === undefined) return null
+  return Date.UTC(Number(m[3]), mes, Number(m[1]), Number(m[4]), Number(m[5]))
+}
+
+/* Duración de la sesión en segundos (fin − inicio), o null si no cuadra */
+function duracionHevy(inicio, fin) {
+  const a = parseHevyMs(inicio), b = parseHevyMs(fin)
+  if (a == null || b == null) return null
+  const seg = (b - a) / 1000
+  return seg > 0 && seg <= 24 * 3600 ? seg : null
+}
+
 /* ---------- Mapeo Hevy → catálogo ---------- */
 /* Título Hevy normalizado → nombre canónico del catálogo (reutiliza id/grupo/tipo) */
 const SINONIMOS = {
@@ -295,6 +312,7 @@ export function parseHevy(text, catalogo = []) {
       fecha,
       nombre,
       origen: "hevy",
+      duracion: idx.end_time != null ? duracionHevy(start, filas[0][idx.end_time]) : null,
       ejercicios: ejerciciosFinales
     })
   }
