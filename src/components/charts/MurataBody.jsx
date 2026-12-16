@@ -1,6 +1,9 @@
 import { PARTES, OBJETIVO_SEMANAL, parteById } from '../../lib/util'
 import cuerpo from '../../assets/cuerpo-murata.webp'
 import cuerpoGris from '../../assets/cuerpo-murata-gris.webp'
+import RetoqueMerce from './RetoqueMerce'
+
+const RETOQUES = { merce: RetoqueMerce }
 
 /* ============================================================
    Muñeco semanal (frente + espalda): ilustración en color y, encima, una
@@ -78,7 +81,8 @@ function Zona({ id, trazos, color, sel, onParte, className = "" }) {
   )
 }
 
-export default function MurataBody({ total, sel, onParte }) {
+export default function MurataBody({ total, sel, onParte, variante }) {
+  const Retoque = RETOQUES[variante]
   const colores = {}
   PARTES.forEach(p => {
     colores[p.id] = colorRatio((total[p.id]?.series || 0) / (OBJETIVO_SEMANAL[p.id] || 1))
@@ -97,6 +101,7 @@ export default function MurataBody({ total, sel, onParte }) {
         </defs>
         <image href={cuerpo} width={LADO} height={LADO} />
         <image href={cuerpoGris} width={LADO} height={LADO} clipPath="url(#cuerpo-zonas)" />
+        {Retoque && <Retoque imagen={cuerpo} lado={LADO} />}
         <g className="zonas" mask="url(#cuerpo-silueta)">
           {TRAZOS.map(([id, trazos]) => (
             <Zona key={id} id={id} trazos={trazos} color={colores[id]} sel={sel} onParte={onParte} />

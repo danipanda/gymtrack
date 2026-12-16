@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { useData } from '../context/DataContext'
+import { useAuth } from '../context/AuthContext'
+import { varianteMuneco } from '../lib/munecos'
 import {
   OBJETIVO_SEMANAL, formatFecha, formatNum, monthKey, monthLabel, parseDate, prevMonthKey, toISO, today
 } from '../lib/util'
@@ -227,6 +229,7 @@ function Partes() {
 
 function Muneco() {
   const { data } = useData()
+  const { user } = useAuth()
   const [sel, setSel] = useState(null)
   const { ini, fin, total, items } = detallePartesSemana(data.entrenamientos)
   const domingo = parseDate(fin)
@@ -238,7 +241,7 @@ function Muneco() {
       <p className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
         {periodo}. Cada parte se colorea de rojo a verde según las series semanales recomendadas. Se reinicia cada lunes. Pulsa una parte para ver sus ejercicios.
       </p>
-      <MurataBody total={total} sel={sel} onParte={setSel} />
+      <MurataBody total={total} sel={sel} onParte={setSel} variante={varianteMuneco(user)} />
       <EjerciciosContabilizados parte={sel} items={sel ? items[sel] : null}
         periodo={periodo} objetivo={sel ? OBJETIVO_SEMANAL[sel] : null} onClose={() => setSel(null)} />
     </>
