@@ -20,6 +20,11 @@ dist-ssr
 # Cache del CLI de Firebase y artefactos de tests
 .firebase/
 smoke-*.png
+muneco.png
+muneco-lista.png
+plantilla.png
+informe.png
+test-rutina-entreno.png
 
 # Editor directories and files
 .vscode/*
@@ -31,3 +36,10 @@ smoke-*.png
 *.njsproj
 *.sln
 *.sw?
+
+# Datos personales: exportaciones, respaldos y sesiones de herramientas
+temporal/
+gymtrack_respaldo_*.json
+entrenamientos_*.csv
+entrenamiento_*.csv
+session-*.json
